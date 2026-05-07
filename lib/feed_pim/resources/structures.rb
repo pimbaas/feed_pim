@@ -20,6 +20,18 @@ module FeedPim
       end
 
       operation :createStructure
+      # Create a structure.
+      #
+      # NOTE: `product_duplicate_restriction:` is documented as optional in the
+      # OpenAPI spec but the server returns 500 if it's omitted. Always pass
+      # one of: "NONE", "CHECK_ON_STRUCTURE".
+      #
+      # @example
+      #   client.structures.create(
+      #     name: [{ language_code: "nb", value: "My structure" }],
+      #     type: "STANDARD",
+      #     product_duplicate_restriction: "NONE"
+      #   )
       def create(**body)
         request(:post, "/v2/structures", body: body, decoder: :decode_structure)
       end
