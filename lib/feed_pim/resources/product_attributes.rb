@@ -4,12 +4,25 @@ module FeedPim
   module Resources
     class ProductAttributes < Base
       operation :listProductAttributes
-      def list(product_id, page:, size:)
+      def list(product_id, page:, size:, sort:)
         request(
           :get, "/v2/products/#{product_id}/attributes",
-          params: { page: page, size: size },
+          params: { page: page, size: size, sort: sort },
           decoder: :decode_page_of_product_attribute
         )
+      end
+
+      def each(product_id, size: 100, sort: ["sortNo,asc"], &block)
+        return to_enum(:each, product_id, size: size, sort: sort) unless block_given?
+
+        page_index = 0
+        loop do
+          page = list(product_id, page: page_index, size: size, sort: sort)
+          page.content.each(&block)
+          break if page.last?
+
+          page_index += 1
+        end
       end
 
       operation :getProductAttribute

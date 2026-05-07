@@ -3,17 +3,35 @@
 RSpec.describe FeedPim::Resources::ProductAttributes do
   include_context "with client"
 
-  it "lists product attributes (paginated)" do
+  it "lists product attributes (paginated, with required sort)" do
     stub_request(:get, "#{api_url}/v2/products/p1/attributes")
-      .with(query: { page: "0", size: "100" })
+      .with(query: { page: "0", size: "100", sort: "sortNo,asc" })
       .to_return(status: 200,
                  body: { content: [{ attributeId: "a", dataType: "TEXT" }],
                          totalElements: 1, totalPages: 1, size: 100, number: 0 }.to_json,
                  headers: { "Content-Type" => "application/json" })
 
-    page = client.product_attributes.list("p1", page: 0, size: 100)
+    page = client.product_attributes.list("p1", page: 0, size: 100, sort: ["sortNo,asc"])
     expect(page.content.first).to be_a(FeedPim::Types::ProductAttribute)
     expect(page.content.first.attribute_id).to eq("a")
+  end
+
+  it "iterates every attribute across all pages with #each" do
+    stub_request(:get, "#{api_url}/v2/products/p1/attributes")
+      .with(query: { page: "0", size: "200", sort: "sortNo,asc" })
+      .to_return(status: 200,
+                 body: { content: [{ attributeId: "a1" }], totalElements: 2,
+                         totalPages: 2, size: 200, number: 0 }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+    stub_request(:get, "#{api_url}/v2/products/p1/attributes")
+      .with(query: { page: "1", size: "200", sort: "sortNo,asc" })
+      .to_return(status: 200,
+                 body: { content: [{ attributeId: "a2" }], totalElements: 2,
+                         totalPages: 2, size: 200, number: 1 }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    ids = client.product_attributes.each("p1", size: 200).map(&:attribute_id)
+    expect(ids).to eq(%w[a1 a2])
   end
 
   it "gets a single product attribute" do
