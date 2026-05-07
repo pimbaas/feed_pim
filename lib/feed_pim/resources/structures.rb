@@ -12,7 +12,10 @@ module FeedPim
         )
       end
 
-      def each(size: 100, sort: ["name:nb,asc"], **filters, &)
+      # NOTE: the structures endpoint rejects the standard ",asc|desc" direction
+      # suffix that every other v2 list endpoint accepts. The default sort here
+      # is bare ("name:nb") for that reason; pass explicit `sort:` to override.
+      def each(size: 100, sort: ["name:nb"], **filters, &)
         paginate_through(:list, size: size, sort: sort, **filters, &)
       end
 

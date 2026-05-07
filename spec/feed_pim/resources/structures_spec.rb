@@ -4,15 +4,17 @@ RSpec.describe FeedPim::Resources::Structures do
   include_context "with client"
 
   it "lists structures and forwards optional filter params (camelized)" do
+    # NOTE: the structures endpoint rejects ",asc|desc" direction suffixes
+    # that every other v2 list endpoint accepts; we pass bare "name:nb".
     stub_request(:get, "#{api_url}/v2/structures")
-      .with(query: { page: "0", size: "10", sort: "name:nb,asc",
+      .with(query: { page: "0", size: "10", sort: "name:nb",
                      productDuplicateRestriction: "STRICT" })
       .to_return(status: 200,
                  body: { content: [{ id: "s1", type: "FOLDER" }],
                          totalElements: 1, totalPages: 1, size: 10, number: 0 }.to_json,
                  headers: { "Content-Type" => "application/json" })
 
-    page = client.structures.list(page: 0, size: 10, sort: ["name:nb,asc"],
+    page = client.structures.list(page: 0, size: 10, sort: ["name:nb"],
                                   product_duplicate_restriction: "STRICT")
     expect(page.content.first).to be_a(FeedPim::Types::Structure)
     expect(page.content.first.id).to eq("s1")
