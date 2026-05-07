@@ -6,7 +6,7 @@ This gem replaces the older [`feed_pim_api`](https://github.com/pimbaas/feed_pim
 
 ## Status
 
-**Phase 3** — 80 of 120 operations covered. See [`CHANGELOG.md`](CHANGELOG.md) for what ships in each phase.
+**1.0.0 — full REST surface.** All 120 operations across 24 controllers are implemented and CI-gated by `rake api:coverage`. See [`CHANGELOG.md`](CHANGELOG.md) for the per-phase history.
 
 ## Installation
 

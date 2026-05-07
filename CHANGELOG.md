@@ -4,6 +4,26 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0]
+
+Phase 4: base data + integrations. **Full surface — 120 of 120 operations covered.**
+
+### Added
+
+- `Resources::Relations` (5 ops) — full CRUD for product-relation type definitions.
+- `Resources::EntityTypes` (5 ops) — full CRUD.
+- `Resources::Entities` (5 ops) — full CRUD scoped under an entity type.
+- `Resources::DataRegisters` (5 ops) — full CRUD.
+- `Resources::DataRegisterLines` (5 ops) — full CRUD; `list` accepts an optional `key:` filter.
+- `Resources::FileTypes` (5 ops) — `list` returns `Array<FileType>` (no pagination).
+- `Resources::MediaRoles` (5 ops) — full CRUD.
+- `Resources::ExternalJobConfigs` (5 ops) — full CRUD.
+- 8 new typed response classes: `Relation`, `EntityType`, `Entity`, `DataRegister`, `DataRegisterLine`, `FileType`, `MediaRole`, `ExternalJobConfig`.
+
+### Fixed
+
+- `Base.decode_data` now uses `Hash#key?` instead of `||` chains for key lookup, so legitimate `false` values are no longer silently replaced with `nil`. New `Base.pluck(hash, *keys)` helper drives the lookup. The same pattern was retrofitted into `decode_media`.
+
 ## [0.3.0]
 
 Phase 3: ETIM + EPD. **80 of 120 operations now covered.**

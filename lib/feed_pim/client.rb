@@ -74,6 +74,30 @@ module FeedPim
     # @return [Resources::ProductEpds]
     def product_epds = @product_epds ||= Resources::ProductEpds.new(self)
 
+    # @return [Resources::Relations]
+    def relations = @relations ||= Resources::Relations.new(self)
+
+    # @return [Resources::EntityTypes]
+    def entity_types = @entity_types ||= Resources::EntityTypes.new(self)
+
+    # @return [Resources::Entities]
+    def entities = @entities ||= Resources::Entities.new(self)
+
+    # @return [Resources::DataRegisters]
+    def data_registers = @data_registers ||= Resources::DataRegisters.new(self)
+
+    # @return [Resources::DataRegisterLines]
+    def data_register_lines = @data_register_lines ||= Resources::DataRegisterLines.new(self)
+
+    # @return [Resources::FileTypes]
+    def file_types = @file_types ||= Resources::FileTypes.new(self)
+
+    # @return [Resources::MediaRoles]
+    def media_roles = @media_roles ||= Resources::MediaRoles.new(self)
+
+    # @return [Resources::ExternalJobConfigs]
+    def external_job_configs = @external_job_configs ||= Resources::ExternalJobConfigs.new(self)
+
     private
 
     def build_authenticator

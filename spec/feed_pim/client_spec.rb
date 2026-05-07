@@ -19,7 +19,15 @@ RSpec.describe FeedPim::Client do
     product_variants: FeedPim::Resources::ProductVariants,
     product_etim_classes: FeedPim::Resources::ProductEtimClasses,
     product_etim_features: FeedPim::Resources::ProductEtimFeatures,
-    product_epds: FeedPim::Resources::ProductEpds
+    product_epds: FeedPim::Resources::ProductEpds,
+    relations: FeedPim::Resources::Relations,
+    entity_types: FeedPim::Resources::EntityTypes,
+    entities: FeedPim::Resources::Entities,
+    data_registers: FeedPim::Resources::DataRegisters,
+    data_register_lines: FeedPim::Resources::DataRegisterLines,
+    file_types: FeedPim::Resources::FileTypes,
+    media_roles: FeedPim::Resources::MediaRoles,
+    external_job_configs: FeedPim::Resources::ExternalJobConfigs
   }.each do |accessor, klass|
     it "exposes #{accessor} as a #{klass}" do
       expect(client.public_send(accessor)).to be_a(klass)

@@ -71,11 +71,17 @@ module FeedPim
 
           attrs = data_class.members.each_with_object({}) do |snake_key, out|
             camel_key = camel_case(snake_key.to_s)
-            raw = hash[camel_key] || hash[camel_key.to_sym] ||
-                  hash[snake_key.to_s] || hash[snake_key]
+            raw = pluck(hash, camel_key, camel_key.to_sym, snake_key.to_s, snake_key)
             out[snake_key] = decoders.key?(snake_key) ? decoders[snake_key].call(raw) : raw
           end
           data_class.new(**attrs)
+        end
+
+        # Return the value for the first matching key in `hash`. Treats `false`
+        # and `nil` as legitimate values (unlike `||` chains).
+        def pluck(hash, *keys)
+          keys.each { |k| return hash[k] if hash.key?(k) }
+          nil
         end
       end
 

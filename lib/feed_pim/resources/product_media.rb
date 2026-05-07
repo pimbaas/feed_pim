@@ -60,12 +60,9 @@ module FeedPim
       end
 
       def decode_media(hash)
-        return nil if hash.nil?
-
-        nested = hash["media"] || hash[:media]
-        FeedPim::Types::ProductMedia.new(
-          roles: hash["roles"] || hash[:roles],
-          media: nested && decode_media_info(nested)
+        Base.decode_data(
+          FeedPim::Types::ProductMedia, hash,
+          decoders: { media: ->(v) { v && decode_media_info(v) } }
         )
       end
 
