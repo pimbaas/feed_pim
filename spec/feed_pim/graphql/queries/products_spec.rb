@@ -100,6 +100,93 @@ RSpec.describe FeedPim::GraphQL::Queries::Products do
     end
   end
 
+  describe "select: pruning" do
+    it "emits only the requested top-level fields in the wire query" do
+      stub = stub_request(:post, "#{api_url}/graphql")
+             .with do |req|
+               q = JSON.parse(req.body)["query"]
+               q.include?("id") && q.include?("productNo") &&
+                 !q.include?("attributes {") && !q.include?("media {") &&
+                 !q.include?("etim {")
+             end
+             .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                        body: page_payload(
+                          content: [{ id: "p1", productNo: "X" }]
+                        ).to_json)
+
+      page = client.graphql.products.search(
+        search: { head: { product_no: "X" } }, page: 0, size: 1,
+        select: %i[id product_no]
+      )
+
+      expect(stub).to have_been_requested
+      expect(page.content.first.id).to eq("p1")
+      expect(page.content.first.product_no).to eq("X")
+      # Unselected fields are nil rather than fabricated:
+      expect(page.content.first.media).to be_nil
+      expect(page.content.first.attributes).to be_nil
+    end
+
+    it "raises ArgumentError on an unknown field" do
+      expect do
+        client.graphql.products.search(select: [:not_a_field], page: 0, size: 1)
+      end.to raise_error(ArgumentError, /Unknown fields: not_a_field/)
+    end
+
+    it "caches the assembled query per select set" do
+      stub_request(:post, "#{api_url}/graphql")
+        .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                   body: page_payload(content: []).to_json)
+
+      products = client.graphql.products
+      products.search(select: %i[id], page: 0, size: 1)
+      products.search(select: %i[id], page: 0, size: 1)
+
+      cache = products.send(:instance_variable_get, :@select_cache)
+      expect(cache.size).to eq(1)
+    end
+  end
+
+  describe "fields: raw escape hatch" do
+    it "uses the caller-provided content body verbatim" do
+      stub = stub_request(:post, "#{api_url}/graphql")
+             .with do |req|
+               q = JSON.parse(req.body)["query"]
+               q.include?('attributes(attributeIds: ["uuid"])') &&
+                 q.include?("longValue") &&
+                 !q.include?("media {")
+             end
+             .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                        body: page_payload(content: []).to_json)
+
+      client.graphql.products.search(
+        page: 0, size: 1,
+        fields: <<~GQL
+          id productNo
+          attributes(attributeIds: ["uuid"]) {
+            id value { longValue }
+          }
+        GQL
+      )
+
+      expect(stub).to have_been_requested
+    end
+
+    it "takes precedence over `select:` when both are given" do
+      stub = stub_request(:post, "#{api_url}/graphql")
+             .with { |req| JSON.parse(req.body)["query"].include?("only_this_field") }
+             .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                        body: page_payload(content: []).to_json)
+
+      client.graphql.products.search(
+        page: 0, size: 1,
+        select: %i[id media], # would normally include media
+        fields: "only_this_field"
+      )
+      expect(stub).to have_been_requested
+    end
+  end
+
   describe "#each" do
     it "iterates all pages until ProductPage#last? is true" do
       stub_request(:post, "#{api_url}/graphql")

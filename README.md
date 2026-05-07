@@ -6,7 +6,7 @@ This gem replaces the older [`feed_pim_api`](https://github.com/pimbaas/feed_pim
 
 ## Status
 
-**1.1.0 — full REST surface + GraphQL.** Every one of the 120 REST operations across 24 controllers is implemented (gated by `rake api:coverage`), and every OBJECT type, ENUM, and the single root query of the GraphQL schema is implemented (gated by `rake gql:coverage`). See [`CHANGELOG.md`](CHANGELOG.md) for the per-phase history.
+**1.2.0 — full REST surface + GraphQL with selective fetching.** Every one of the 120 REST operations across 24 controllers is implemented (gated by `rake api:coverage`), and every OBJECT type, ENUM, and the single root query of the GraphQL schema is implemented (gated by `rake gql:coverage`). The `products` query helper supports top-level pruning via `select:`, raw content selections via `fields:`, and a `Fragments` library for composing your own selections. See [`CHANGELOG.md`](CHANGELOG.md) for the per-phase history.
 
 ### GraphQL quick start
 
@@ -34,8 +34,32 @@ client.graphql.products.search(
 # Iterate every match across pages
 client.graphql.products.each(search: { ... }, size: 200) { |product| ... }
 
-# Raw escape hatch for power users
-client.graphql.execute(<<~GQL, variables: { ... })
+# Top-level pruning — only the listed fields appear in the wire query.
+# Unselected Product fields decode as nil (distinct from [] for "asked but empty").
+client.graphql.products.search(
+  search: { ... }, page: 0, size: 100,
+  select: %i[id product_no name attributes]
+)
+
+# Use the LIGHT_PRODUCT preset for fast id/no/name pulls
+client.graphql.products.search(
+  search: { ... }, page: 0, size: 100,
+  select: FeedPim::GraphQL::Fragments::LIGHT_PRODUCT
+)
+
+# Raw content selection (per-field args, custom subfield trees)
+client.graphql.products.search(
+  search: { ... }, page: 0, size: 100,
+  fields: <<~GQL
+    id productNo
+    attributes(attributeIds: ["#{nobb_attr_uuid}"]) {
+      id value { longValue }
+    }
+  GQL
+)
+
+# Raw escape hatch — variable-parameterized custom queries
+client.graphql.execute(<<~GQL, variables: { x: "..." })
   query Foo($x: String!) { products(...) { ... } }
 GQL
 ```

@@ -4,6 +4,25 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.0]
+
+GraphQL Phase 2 — selective fetching and a fragment library for the `products` query.
+
+### Added
+
+- **`select:`** parameter on `client.graphql.products.search` and `.each`. Pass an Array of Symbols matching `Types::Product` members to prune the wire query to just those top-level fields. Validates against `Fragments::PRODUCT_FIELD_MAP` and raises `ArgumentError` on unknown fields. Light fetches drop latency dramatically — measured ~5.8× faster end-to-end on a 10-item page (`select: %i[id product_no name]` vs the full Product).
+- **`fields:`** escape hatch — pass a raw GraphQL `content { ... }` body. Use this when you need per-field arguments (e.g. `attributes(attributeIds: [...])`) or custom subfield selections. Inline values; for parameterized queries use `client.graphql.execute` directly. `fields:` overrides `select:` if both are given.
+- **`FeedPim::GraphQL::Fragments`** module — every top-level Product field is exposed as a named String constant (`ID`, `PRODUCT_NO`, `NAME`, `ATTRIBUTES`, `MEDIA`, etc.) plus presets `LIGHT_PRODUCT` (`%i[id product_no name]`) and `FULL_PRODUCT` (every field). `Fragments.render(fields)` assembles them into a content body. Compose your own selection sets at app level and reuse them across calls.
+- Compiled-query cache per `select:` set — repeated `search(select: same_set, …)` calls don't rebuild the query string.
+
+### Changed
+
+- Decoders for array fields on Product now preserve `nil` instead of fabricating `[]`. `select: %i[id]` produces a Product with `attributes: nil` (you didn't ask), distinct from `attributes: []` (asked, none exist). Behavior for fully-fetched queries is unchanged — the server still returns `[]` for empty arrays and the gem still decodes that as `[]`.
+
+### Backward compatibility
+
+- The default code path (no `select:`, no `fields:`) emits an identical query to 1.1.0. All existing 1.1.0 callers see no behavior change.
+
 ## [1.1.0]
 
 GraphQL surface — Phase 1. **100 % type coverage of the Feed PIM GraphQL schema** as introspected from production.

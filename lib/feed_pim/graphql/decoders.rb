@@ -102,7 +102,7 @@ module FeedPim
           Types::ProductEntityType, hash,
           decoders: {
             name: ->(v) { decode_translation_entry_array(v) },
-            entities: ->(v) { (v || []).map { |e| decode_product_entity(e) } }
+            entities: ->(v) { v&.map { |e| decode_product_entity(e) } }
           }
         )
       end
@@ -136,7 +136,7 @@ module FeedPim
           Types::ProductEtimClass, hash,
           decoders: {
             name: ->(v) { decode_translation_entry_array(v) },
-            features: ->(v) { (v || []).map { |f| decode_product_etim_feature(f) } }
+            features: ->(v) { v&.map { |f| decode_product_etim_feature(f) } }
           }
         )
       end
@@ -150,7 +150,7 @@ module FeedPim
           Types::ProductMedia, hash,
           decoders: {
             alternative_text: ->(v) { decode_translation_entry_array(v) },
-            media_roles: ->(v) { (v || []).map { |r| decode_product_media_role(r) } }
+            media_roles: ->(v) { v&.map { |r| decode_product_media_role(r) } }
           }
         )
       end
@@ -160,7 +160,7 @@ module FeedPim
           Types::ProductPackaging, hash,
           decoders: {
             name: ->(v) { decode_translation_entry_array(v) },
-            attributes: ->(v) { (v || []).map { |a| decode_packaging_attribute(a) } }
+            attributes: ->(v) { v&.map { |a| decode_packaging_attribute(a) } }
           }
         )
       end
@@ -184,7 +184,7 @@ module FeedPim
           Types::ProductRelation, hash,
           decoders: {
             name: ->(v) { decode_translation_entry_array(v) },
-            products: ->(v) { (v || []).map { |p| decode_related_product_relation(p) } }
+            products: ->(v) { v&.map { |p| decode_related_product_relation(p) } }
           }
         )
       end
@@ -201,7 +201,7 @@ module FeedPim
           Types::LinkedToRelation, hash,
           decoders: {
             name: ->(v) { decode_translation_entry_array(v) },
-            products: ->(v) { (v || []).map { |p| decode_linked_to_product_relation(p) } }
+            products: ->(v) { v&.map { |p| decode_linked_to_product_relation(p) } }
           }
         )
       end
@@ -214,13 +214,13 @@ module FeedPim
             alternative_name: ->(v) { decode_translation_entry_array(v) },
             product_status: ->(v) { v && decode_product_status(v) },
             product_type: ->(v) { v && decode_product_head(v) },
-            attributes: ->(v) { (v || []).map { |a| decode_attribute(a) } },
-            entity_types: ->(v) { (v || []).map { |e| decode_product_entity_type(e) } },
-            etim: ->(v) { (v || []).map { |c| decode_product_etim_class(c) } },
-            relations: ->(v) { (v || []).map { |r| decode_product_relation(r) } },
-            linked_to: ->(v) { (v || []).map { |r| decode_linked_to_relation(r) } },
-            packaging: ->(v) { (v || []).map { |p| decode_product_packaging(p) } },
-            media: ->(v) { (v || []).map { |m| decode_product_media(m) } }
+            attributes: ->(v) { v&.map { |a| decode_attribute(a) } },
+            entity_types: ->(v) { v&.map { |e| decode_product_entity_type(e) } },
+            etim: ->(v) { v&.map { |c| decode_product_etim_class(c) } },
+            relations: ->(v) { v&.map { |r| decode_product_relation(r) } },
+            linked_to: ->(v) { v&.map { |r| decode_linked_to_relation(r) } },
+            packaging: ->(v) { v&.map { |p| decode_product_packaging(p) } },
+            media: ->(v) { v&.map { |m| decode_product_media(m) } }
           }
         )
       end
@@ -228,7 +228,7 @@ module FeedPim
       def decode_product_page(hash)
         Resources::Base.decode_data(
           Types::ProductPage, hash,
-          decoders: { content: ->(v) { (v || []).map { |p| decode_product(p) } } }
+          decoders: { content: ->(v) { v&.map { |p| decode_product(p) } } }
         )
       end
     end

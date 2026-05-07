@@ -122,6 +122,7 @@ require_relative "feed_pim/graphql/types/linked_to_relation"
 require_relative "feed_pim/graphql/types/product"
 require_relative "feed_pim/graphql/types/product_page"
 require_relative "feed_pim/graphql/decoders"
+require_relative "feed_pim/graphql/fragments"
 require_relative "feed_pim/graphql/queries/products"
 require_relative "feed_pim/graphql/client"
 

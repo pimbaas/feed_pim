@@ -3,62 +3,79 @@
 module FeedPim
   module GraphQL
     module Queries
-      # Typed helper for the single root `products` query. Builds a fixed
-      # full-Product GraphQL query (every field in the spec, recursively),
-      # passes filters through as variables, and decodes results into typed
-      # `Types::*` objects.
+      # Typed helper for the single root `products` query.
       #
-      # Selective field fetching, fragments, and custom variables are
-      # intentionally out of scope here — drop down to
-      # {FeedPim::GraphQL::Client#execute} for those (Phase 2 will introduce a
-      # typed selector API).
+      # By default fetches every Product field (the same query as 1.1.0). Pass
+      # `select:` to prune the top-level field list, or `fields:` to provide a
+      # raw GraphQL content body for full control over per-field args and
+      # nested selections.
+      #
+      # @example Default — full Product
+      #   client.graphql.products.search(
+      #     search: { head: { product_no: "1" } },
+      #     sort: [{ property: "productNo", direction: :asc }],
+      #     page: 0, size: 50
+      #   )
+      #
+      # @example Top-level pruning
+      #   client.graphql.products.search(
+      #     search: { ... }, page: 0, size: 50,
+      #     select: %i[id product_no name attributes]
+      #   )
+      #
+      # @example Raw selection (per-field args, custom nested fields)
+      #   client.graphql.products.search(
+      #     search: { ... }, page: 0, size: 50,
+      #     fields: <<~GQL
+      #       id productNo
+      #       attributes(attributeIds: ["#{nobb_uuid}"]) {
+      #         id value { longValue }
+      #       }
+      #     GQL
+      #   )
       class Products
-        # Search products. Snake_case kwargs are camelCased on the wire to
-        # match the GraphQL schema. Enum values may be passed as Symbol or
-        # String — they're upcased and emitted as bare GraphQL enum tokens.
-        #
-        # @param search [Hash, nil] a `ProductSearchInput` value
-        # @param sort [Array<Hash>, nil] zero or more `ProductSortInput` values
-        # @param page [Integer]
-        # @param size [Integer]
-        # @return [FeedPim::GraphQL::Types::ProductPage]
         def initialize(client)
           @client = client
         end
 
-        def search(search: nil, sort: nil, page: 0, size: 50)
-          variables = {
-            "page" => page,
-            "size" => size
-          }
+        # @param search [Hash, nil] a `ProductSearchInput` value
+        # @param sort [Array<Hash>, nil] zero or more `ProductSortInput` values
+        # @param page [Integer]
+        # @param size [Integer]
+        # @param select [Array<Symbol>, nil] subset of {Fragments::FULL_PRODUCT}
+        # @param fields [String, nil] raw GraphQL `content { ... }` body
+        # @return [FeedPim::GraphQL::Types::ProductPage]
+        def search(search: nil, sort: nil, page: 0, size: 50, select: nil, fields: nil)
+          variables = { "page" => page, "size" => size }
           variables["productSearch"] = camelize(search) if search
           variables["sort"] = Array(sort).map { |s| camelize(s) } if sort
 
-          data = @client.execute(QUERY, variables: variables)
+          data = @client.execute(build_query(select: select, fields: fields), variables: variables)
           Decoders.decode_product_page(data["products"])
         end
 
         # Iterate every product across all pages. Returns an Enumerator when
-        # called without a block.
-        def each(search: nil, sort: nil, size: 200, &block)
-          return to_enum(:each, search: search, sort: sort, size: size) unless block_given?
+        # called without a block. All `search` keyword arguments are accepted.
+        def each(search: nil, sort: nil, size: 200, select: nil, fields: nil, &)
+          enum = Enumerator.new do |y|
+            page = 0
+            loop do
+              result = search(search: search, sort: sort, page: page, size: size,
+                              select: select, fields: fields)
+              result.content.each { |p| y << p }
+              break if result.last?
 
-          page = 0
-          loop do
-            result = search(search: search, sort: sort, page: page, size: size)
-            result.content.each(&block)
-            break if result.last?
-
-            page += 1
+              page += 1
+            end
           end
+          block_given? ? enum.each(&) : enum
         end
 
         private
 
         # Recursively prepares a GraphQL variable value:
         # - Hash keys snake_case → camelCase
-        # - Symbol values → upcased String (so `:eq` becomes `"EQ"`, matching
-        #   GraphQL enum tokens). All enum values in this schema are uppercase.
+        # - Symbol values → upcased String (so `:eq` becomes `"EQ"`).
         def camelize(value)
           case value
           when Hash
@@ -71,9 +88,41 @@ module FeedPim
           end
         end
 
-        # The single canonical query: full Product, full Page envelope.
-        # Variables: $productSearch, $sort, $page, $size.
-        QUERY = <<~GQL
+        # @return [String] the cached query for the requested selection.
+        def build_query(select:, fields:)
+          if fields
+            wrap_query(fields)
+          elsif select
+            @select_cache ||= {}
+            key = select.sort.freeze
+            @select_cache[key] ||= wrap_query(Fragments.render(select))
+          else
+            FULL_QUERY
+          end
+        end
+
+        # Wraps a content body in the standard products() envelope with the
+        # ProductPage page metadata (pageNumber/pageSize/totalElements/totalPages).
+        def wrap_query(content_body)
+          <<~GQL
+            query FeedPimProducts(
+              $productSearch: ProductSearchInput,
+              $sort: [ProductSortInput!],
+              $page: Int,
+              $size: Int
+            ) {
+              products(productSearch: $productSearch, sort: $sort, page: $page, size: $size) {
+                pageNumber pageSize totalElements totalPages
+                content {
+                  #{content_body}
+                }
+              }
+            }
+          GQL
+        end
+
+        # Pre-rendered full-Product query (preserves 1.1.0 behavior exactly).
+        FULL_QUERY = <<~GQL.freeze
           query FeedPimProducts(
             $productSearch: ProductSearchInput,
             $sort: [ProductSortInput!],
@@ -81,152 +130,14 @@ module FeedPim
             $size: Int
           ) {
             products(productSearch: $productSearch, sort: $sort, page: $page, size: $size) {
-              pageNumber
-              pageSize
-              totalElements
-              totalPages
+              pageNumber pageSize totalElements totalPages
               content {
-                id
-                productNo
-                altProductNo
-                modifiedTime
-                deleted
-                base
-                baseProductId
-                baseProductNo
-                name { languageCode value }
-                alternativeName { languageCode value }
-                productStatus { id code active name { languageCode value } }
-                productType { code name { languageCode value } }
-                attributes {
-                  id
-                  dataType
-                  range
-                  modifiedTime
-                  inherited { inheritedLanguages inheritedValue }
-                  value {
-                    longValue
-                    longRange { from to }
-                    floatValue
-                    floatRange { from to }
-                    dateValue
-                    dateRange { from to }
-                    booleanValue
-                    textValue { languageCode value }
-                    uniTextValue
-                    dataRegisterValueId
-                    dataRegisterValueIds
-                    dataRegisterValueKey
-                    dataRegisterValueKeys
-                  }
-                }
-                entityTypes {
-                  entityTypeId
-                  name { languageCode value }
-                  sortNo
-                  inherited
-                  entities { id name { languageCode value } sortNo }
-                }
-                etim {
-                  version
-                  classId
-                  name { languageCode value }
-                  features {
-                    featureId
-                    name { languageCode value }
-                    valueType
-                    sortNo
-                    value {
-                      alphaNumericValueId
-                      alphaNumericValueName { languageCode value }
-                      booleanValue
-                      numericValue
-                      rangeValue { from to }
-                    }
-                  }
-                }
-                relations {
-                  id
-                  name { languageCode value }
-                  countEnabled
-                  sortNo
-                  inherited
-                  products {
-                    quantity
-                    sortNo
-                    product { id productNo name { languageCode value } }
-                  }
-                }
-                linkedTo {
-                  id
-                  name { languageCode value }
-                  countEnabled
-                  sortNo
-                  products {
-                    quantity
-                    sortNo
-                    product { id productNo name { languageCode value } }
-                  }
-                }
-                packaging {
-                  id
-                  packagingId
-                  packagingName
-                  packagingType
-                  name { languageCode value }
-                  gtin
-                  consistsOfCount
-                  consistsOfUnit
-                  unit
-                  deliverable
-                  height
-                  length
-                  width
-                  volume
-                  weight
-                  stocked
-                  modifiedTime
-                  attributes {
-                    id
-                    dataType
-                    range
-                    modifiedTime
-                    value {
-                      longValue
-                      longRange { from to }
-                      floatValue
-                      floatRange { from to }
-                      dateValue
-                      dateRange { from to }
-                      booleanValue
-                      textValue { languageCode value }
-                      uniTextValue
-                      dataRegisterValueId
-                      dataRegisterValueIds
-                      dataRegisterValueKey
-                      dataRegisterValueKeys
-                    }
-                  }
-                }
-                media {
-                  id
-                  mediaId
-                  sortNo
-                  mediaType
-                  fileName
-                  checksum
-                  sourceId
-                  modifiedTime
-                  description
-                  publicUrl
-                  alternativeText { languageCode value }
-                  mediaRoles { id code }
-                }
+                #{Fragments.render(Fragments::FULL_PRODUCT)}
               }
             }
           }
         GQL
-        private_constant :QUERY
+        private_constant :FULL_QUERY
       end
     end
   end
