@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+RSpec.describe FeedPim::Resources::ProductAttributes do
+  include_context "with client"
+
+  it "lists product attributes (paginated)" do
+    stub_request(:get, "#{api_url}/v2/products/p1/attributes")
+      .with(query: { page: "0", size: "100" })
+      .to_return(status: 200,
+                 body: { content: [{ attributeId: "a", dataType: "TEXT" }],
+                         totalElements: 1, totalPages: 1, size: 100, number: 0 }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    page = client.product_attributes.list("p1", page: 0, size: 100)
+    expect(page.content.first).to be_a(FeedPim::Types::ProductAttribute)
+    expect(page.content.first.attribute_id).to eq("a")
+  end
+
+  it "gets a single product attribute" do
+    stub_request(:get, "#{api_url}/v2/products/p1/attributes/a")
+      .to_return(status: 200,
+                 body: { attributeId: "a", dataType: "TEXT" }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    expect(client.product_attributes.get("p1", "a").attribute_id).to eq("a")
+  end
+
+  it "upserts a product attribute" do
+    stub_request(:put, "#{api_url}/v2/products/p1/attributes/a")
+      .with(body: hash_including("value" => hash_including("universalText" => "red")))
+      .to_return(status: 200,
+                 body: { attributeId: "a", dataType: "TEXT" }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    pa = client.product_attributes.upsert("p1", "a", value: { universal_text: "red" })
+    expect(pa).to be_a(FeedPim::Types::ProductAttribute)
+  end
+
+  it "bulk-upserts product attributes" do
+    stub_request(:post, "#{api_url}/v2/products/p1/attributes/bulk")
+      .with(body: { attributes: [{ attributeId: "a", value: { universalText: "red" } }] }.to_json)
+      .to_return(status: 200,
+                 body: [{ attributeId: "a", dataType: "TEXT" }].to_json,
+                 headers: { "Content-Type" => "application/json" })
+
+    list = client.product_attributes.bulk_upsert("p1",
+                                                 attributes: [{ attribute_id: "a",
+                                                                value: { universal_text: "red" } }])
+    expect(list.length).to eq(1)
+    expect(list.first).to be_a(FeedPim::Types::ProductAttribute)
+  end
+
+  it "deletes a product attribute" do
+    stub_request(:delete, "#{api_url}/v2/products/p1/attributes/a")
+      .to_return(status: 204, body: "")
+    expect(client.product_attributes.delete("p1", "a")).to be_nil
+  end
+end

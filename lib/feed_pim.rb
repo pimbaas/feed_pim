@@ -1,0 +1,88 @@
+# frozen_string_literal: true
+
+require "faraday"
+require "faraday/retry"
+require "json"
+
+require_relative "feed_pim/version"
+require_relative "feed_pim/instrumentation"
+require_relative "feed_pim/errors"
+require_relative "feed_pim/configuration"
+
+require_relative "feed_pim/types/page"
+require_relative "feed_pim/types/problem_detail"
+require_relative "feed_pim/types/translation_entry"
+require_relative "feed_pim/types/attribute_value_dto"
+require_relative "feed_pim/types/date_range_dto"
+require_relative "feed_pim/types/decimal_range_dto"
+require_relative "feed_pim/types/long_range_dto"
+require_relative "feed_pim/types/product_attribute_inheritance_dto"
+require_relative "feed_pim/types/attribute_response"
+require_relative "feed_pim/types/attribute_group_response"
+require_relative "feed_pim/types/basic_attribute_response"
+require_relative "feed_pim/types/simple_attribute_response"
+require_relative "feed_pim/types/language_response"
+require_relative "feed_pim/types/product_response"
+require_relative "feed_pim/types/product_attribute_response"
+require_relative "feed_pim/types/product_status_response"
+require_relative "feed_pim/types/product_template_response"
+
+require_relative "feed_pim/auth/authenticator"
+require_relative "feed_pim/auth/static_token"
+require_relative "feed_pim/auth/client_credentials"
+
+require_relative "feed_pim/middleware/instrumentation"
+require_relative "feed_pim/middleware/authentication"
+require_relative "feed_pim/middleware/error_mapper"
+
+require_relative "feed_pim/resources/base"
+require_relative "feed_pim/resources/products"
+require_relative "feed_pim/resources/product_attributes"
+require_relative "feed_pim/resources/product_templates"
+require_relative "feed_pim/resources/attributes"
+require_relative "feed_pim/resources/attribute_groups"
+require_relative "feed_pim/resources/product_statuses"
+require_relative "feed_pim/resources/languages"
+
+require_relative "feed_pim/client"
+require_relative "feed_pim/railtie" if defined?(Rails::Railtie)
+
+# Top-level entry point for the FeedPim Ruby client.
+#
+# @example
+#   FeedPim.configure do |c|
+#     c.url           = "https://your-instance.feed-pim.no"
+#     c.auth_strategy = :static_token
+#     c.static_token  = ENV.fetch("FEED_PIM_TOKEN")
+#   end
+#   FeedPim.client.products.list(page: 0, size: 100, sort: ["productNo,asc"])
+module FeedPim
+  class << self
+    # The global Configuration instance.
+    # @return [FeedPim::Configuration]
+    def configuration
+      @configuration ||= Configuration.new
+    end
+
+    # Yield the configuration for setup.
+    # @yieldparam [FeedPim::Configuration] configuration
+    # @return [FeedPim::Configuration]
+    def configure
+      yield(configuration)
+      configuration
+    end
+
+    # Return a memoized client built from the global configuration.
+    # @return [FeedPim::Client]
+    def client
+      @client ||= Client.new(config: configuration)
+    end
+
+    # Reset the global configuration and memoized client. Mostly useful for tests.
+    # @return [void]
+    def reset!
+      @configuration = nil
+      @client = nil
+    end
+  end
+end

@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+module FeedPim
+  # Top-level client. Builds a Faraday connection from a {Configuration} and
+  # exposes lazily-instantiated resource objects:
+  #
+  # @example
+  #   client.products.list(page: 0, size: 100, sort: ["productNo,asc"])
+  #   client.product_attributes.list(product_id, page: 0, size: 100)
+  #
+  # A Client is **not** thread-safe; the underlying Faraday connection is
+  # single-threaded. Create one Client per worker thread, or synchronize
+  # externally. The `ClientCredentials` authenticator's token cache *is*
+  # thread-safe.
+  class Client
+    # @return [Faraday::Connection]
+    attr_reader :connection
+
+    # @return [FeedPim::Configuration]
+    attr_reader :config
+
+    def initialize(config: FeedPim.configuration)
+      @config = config.dup
+      @config.validate!
+      @authenticator = build_authenticator
+      @connection = build_connection
+    end
+
+    # @return [Resources::Products]
+    def products = @products ||= Resources::Products.new(self)
+
+    # @return [Resources::ProductAttributes]
+    def product_attributes = @product_attributes ||= Resources::ProductAttributes.new(self)
+
+    # @return [Resources::ProductTemplates]
+    def product_templates = @product_templates ||= Resources::ProductTemplates.new(self)
+
+    # @return [Resources::Attributes]
+    def attributes = @attributes ||= Resources::Attributes.new(self)
+
+    # @return [Resources::AttributeGroups]
+    def attribute_groups = @attribute_groups ||= Resources::AttributeGroups.new(self)
+
+    # @return [Resources::ProductStatuses]
+    def product_statuses = @product_statuses ||= Resources::ProductStatuses.new(self)
+
+    # @return [Resources::Languages]
+    def languages = @languages ||= Resources::Languages.new(self)
+
+    private
+
+    def build_authenticator
+      case @config.auth_strategy
+      when :static_token
+        Auth::StaticToken.new(@config.static_token)
+      when :client_credentials
+        Auth::ClientCredentials.new(
+          client_id: @config.client_id,
+          client_secret: @config.client_secret,
+          token_url: @config.token_url,
+          scope: @config.scope,
+          faraday_adapter: @config.faraday_adapter
+        )
+      end
+    end
+
+    def build_connection
+      Faraday.new(
+        url: @config.url,
+        headers: { "User-Agent" => @config.user_agent },
+        request: { params_encoder: Faraday::FlatParamsEncoder }
+      ) do |f|
+        f.use FeedPim::Middleware::Instrumentation, instrumenter: @config.instrumenter
+        f.request :retry, retry_options
+        f.use FeedPim::Middleware::Authentication, authenticator: @authenticator
+        f.use FeedPim::Middleware::ErrorMapper
+        f.request :json
+        f.response :json, content_type: /json/
+        f.options.open_timeout = @config.open_timeout
+        f.options.read_timeout = @config.read_timeout
+        f.options.write_timeout = @config.write_timeout
+        f.adapter(*Array(@config.faraday_adapter || Faraday.default_adapter))
+      end
+    end
+
+    def retry_options
+      {
+        max: @config.max_retries,
+        interval: 0.1,
+        backoff_factor: 2,
+        max_interval: 30,
+        retry_statuses: [429, 503],
+        methods: %i[get head put delete],
+        exceptions: [
+          Errno::ETIMEDOUT, Errno::ECONNRESET, Errno::ECONNREFUSED, Errno::EPIPE,
+          Faraday::TimeoutError, Faraday::ConnectionFailed
+        ]
+      }
+    end
+  end
+end
