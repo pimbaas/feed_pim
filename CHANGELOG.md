@@ -4,6 +4,21 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0]
+
+Phase 3: ETIM + EPD. **80 of 120 operations now covered.**
+
+### Added
+
+- `Resources::ProductEtimClasses` (4 ops) — list, update, get, delete by version.
+- `Resources::ProductEtimFeatures` (4 ops) — list, update, get, delete; nested `value` (with `range_value`), `feature_group`, and `values` are recursively decoded.
+- `Resources::ProductEpds` (3 ops) — list versions, get by version id, latest. Nested `lca_results` and `modules` are decoded into typed objects.
+- 13 new typed response classes covering ETIM (`ProductEtimClass`, `ProductEtimClassWithVersion`, `ProductEtimFeature`, `ProductEtimFeatureValue`, `ProductEtimRangeValue`, `ProductEtimFeatureGroup`, `ProductEtimFeatureValueOption`) and EPD (`ProductEpd`, `ProductEpdVersion`, `ProductEpdLcaResult`, `ProductEpdModuleValue`).
+
+### Changed
+
+- `Base.decode_data` now accepts an optional `decoders:` keyword argument. Pass a `{ field_name => callable }` hash to transform individual fields (e.g. nested types). Eliminates the `hash["x"] || hash[:x]` boilerplate that was creeping into resources with deep object graphs.
+
 ## [0.2.0]
 
 Phase 2: structures + media + relations + variants. **69 of 120 operations now covered.**

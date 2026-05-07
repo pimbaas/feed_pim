@@ -59,16 +59,21 @@ module FeedPim
         end
 
         # Build a Data.define instance from a Hash with camelCase keys. Each
-        # `Data` member name is converted to camelCase for the lookup. Nested
-        # hashes/arrays are passed through unchanged — resources with nested
-        # typed fields can override this.
-        def decode_data(data_class, hash)
+        # `Data` member name is converted to camelCase for the lookup. Pass
+        # `decoders:` to transform individual fields (e.g. nested types):
+        #
+        #   Base.decode_data(Types::Foo, hash, decoders: {
+        #     value: ->(v) { decode_value(v) },
+        #     items: ->(v) { v.map { |x| decode_item(x) } }
+        #   })
+        def decode_data(data_class, hash, decoders: {})
           return nil if hash.nil?
 
           attrs = data_class.members.each_with_object({}) do |snake_key, out|
             camel_key = camel_case(snake_key.to_s)
-            out[snake_key] = hash[camel_key] || hash[camel_key.to_sym] ||
-                             hash[snake_key.to_s] || hash[snake_key]
+            raw = hash[camel_key] || hash[camel_key.to_sym] ||
+                  hash[snake_key.to_s] || hash[snake_key]
+            out[snake_key] = decoders.key?(snake_key) ? decoders[snake_key].call(raw) : raw
           end
           data_class.new(**attrs)
         end

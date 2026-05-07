@@ -34,13 +34,20 @@ RSpec.describe FeedPim::Resources::Base do
     let(:data) { Data.define(:foo_bar, :baz) }
 
     it "builds the data class from camelCase keys" do
-      result = described_class.decode_data(data, "fooBar" => 1, "baz" => 2)
+      result = described_class.decode_data(data, { "fooBar" => 1, "baz" => 2 })
       expect(result.foo_bar).to eq(1)
       expect(result.baz).to eq(2)
     end
 
     it "returns nil for nil input" do
       expect(described_class.decode_data(data, nil)).to be_nil
+    end
+
+    it "applies per-field decoders" do
+      result = described_class.decode_data(data, { "fooBar" => 1, "baz" => 2 },
+                                           decoders: { baz: ->(v) { v * 10 } })
+      expect(result.foo_bar).to eq(1)
+      expect(result.baz).to eq(20)
     end
 
     it "registers operation IDs on subclasses" do

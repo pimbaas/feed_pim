@@ -65,6 +65,15 @@ module FeedPim
     # @return [Resources::ProductVariants]
     def product_variants = @product_variants ||= Resources::ProductVariants.new(self)
 
+    # @return [Resources::ProductEtimClasses]
+    def product_etim_classes = @product_etim_classes ||= Resources::ProductEtimClasses.new(self)
+
+    # @return [Resources::ProductEtimFeatures]
+    def product_etim_features = @product_etim_features ||= Resources::ProductEtimFeatures.new(self)
+
+    # @return [Resources::ProductEpds]
+    def product_epds = @product_epds ||= Resources::ProductEpds.new(self)
+
     private
 
     def build_authenticator
