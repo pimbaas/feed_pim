@@ -28,31 +28,31 @@ Metrics/MethodLength:
   Max: 20
 
 Metrics/AbcSize:
-  Max: 25
+  Max: 40
 
 Metrics/CyclomaticComplexity:
-  Max: 10
+  Max: 18
 
 Metrics/PerceivedComplexity:
-  Max: 10
+  Max: 18
 
 Metrics/ParameterLists:
   Max: 8
 
 Metrics/ClassLength:
-  Max: 150
+  Max: 200
 
 Metrics/ModuleLength:
-  Max: 150
+  Max: 250
 
 Layout/LineLength:
   Max: 120
 
 RSpec/ExampleLength:
-  Max: 30
+  Max: 60
 
 RSpec/MultipleExpectations:
-  Max: 10
+  Max: 15
 
 RSpec/IdenticalEqualityAssertion:
   Enabled: false

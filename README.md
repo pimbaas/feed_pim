@@ -1,12 +1,46 @@
 # feed_pim
 
-Ruby client for the [Feed PIM v2 REST API](https://knexus.feed-pim.no/api/swagger-ui/index.html). Faraday-based, with typed `Data.define` response objects, RFC 7807 problem-detail extraction, automatic retries, and optional Rails integration.
+Ruby client for the Feed PIM v2 [REST API](https://knexus.feed-pim.no/api/swagger-ui/index.html) and GraphQL endpoint. Faraday-based, with typed `Data.define` response objects, RFC 7807 problem-detail extraction, automatic retries, and optional Rails integration.
 
 This gem replaces the older [`feed_pim_api`](https://github.com/pimbaas/feed_pim_api) gem (which targeted the v1 split Export/Import API). The two can coexist during migration.
 
 ## Status
 
-**1.0.0 — full REST surface.** All 120 operations across 24 controllers are implemented and CI-gated by `rake api:coverage`. See [`CHANGELOG.md`](CHANGELOG.md) for the per-phase history.
+**1.1.0 — full REST surface + GraphQL.** Every one of the 120 REST operations across 24 controllers is implemented (gated by `rake api:coverage`), and every OBJECT type, ENUM, and the single root query of the GraphQL schema is implemented (gated by `rake gql:coverage`). See [`CHANGELOG.md`](CHANGELOG.md) for the per-phase history.
+
+### GraphQL quick start
+
+```ruby
+client = FeedPim.client
+
+# Search by productNo
+page = client.graphql.products.search(
+  search: { head: { product_no: "60504444" } },
+  sort: [{ property: "productNo", direction: :asc }],
+  page: 0, size: 50
+)
+page.content.first.attributes.first.value.long_value   # fully typed
+
+# Filter by attribute value (NOBB / NRF / supplier number)
+client.graphql.products.search(
+  search: {
+    attributes: [
+      { attribute_id: nobb_attr_uuid, operator: :eq, value: "60504444" }
+    ]
+  },
+  page: 0, size: 10
+)
+
+# Iterate every match across pages
+client.graphql.products.each(search: { ... }, size: 200) { |product| ... }
+
+# Raw escape hatch for power users
+client.graphql.execute(<<~GQL, variables: { ... })
+  query Foo($x: String!) { products(...) { ... } }
+GQL
+```
+
+GraphQL errors (HTTP 200 with `errors[]`) raise `FeedPim::GraphQL::Error`. Symbol values are coerced to uppercased GraphQL enum tokens automatically — `operator: :eq` → `"EQ"`, `direction: :asc` → `"ASC"`.
 
 ## Installation
 

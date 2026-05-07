@@ -4,6 +4,27 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.0]
+
+GraphQL surface — Phase 1. **100 % type coverage of the Feed PIM GraphQL schema** as introspected from production.
+
+### Added
+
+- `FeedPim::GraphQL::Client` — POSTs to `/api/graphql` over the existing Faraday connection (same auth, retry, instrumentation as the REST client). Detects HTTP-200-with-`errors[]` responses and raises `FeedPim::GraphQL::Error`.
+- `FeedPim::GraphQL::Queries::Products` — typed helper for the single root `products` query. `search(search:, sort:, page:, size:)` returns `Types::ProductPage` with deeply-decoded `Types::Product` entries (every nested field — attributes, entityTypes, etim, relations, linkedTo, packaging, media). `each` paginates.
+- 27 typed `Data` classes under `FeedPim::GraphQL::Types::*` — one per OBJECT type in the schema (`Product`, `ProductPage`, `Attribute`, `AttributeValue`, `Inherit`, `ProductHead`, `ProductStatus`, `ProductEntity`, `ProductEntityType`, `ProductEtimClass`, `ProductEtimFeature`, `ProductEtimFeatureValue`, `ProductEtimRangeValue`, `ProductMedia`, `ProductMediaRole`, `ProductPackaging`, `PackagingAttribute`, `PackagingAttributeValue`, `ProductRelation`, `RelatedProduct`, `RelatedProductRelation`, `LinkedToRelation`, `LinkedToProductRelation`, `TranslationEntry`, `DateRange`, `LongRange`, `FloatRange`).
+- 8 enum modules under `FeedPim::GraphQL::Enums::*` with frozen string constants and an `ALL` array (`AttributeDataType`, `AttributeFilterOperator`, `EtimFeatureFilterOperator`, `EtimFeatureValueType`, `LogicalOperator`, `PackagingAttributeDataType`, `ProductKind`, `SortDirection`).
+- `client.graphql` accessor on `FeedPim::Client` exposing the GraphQL surface.
+- Symbol → enum-token coercion in the GraphQL variable serializer: `operator: :eq` becomes `"EQ"`. All enum values in this schema are uppercase, so this is unambiguous.
+- `rake gql:coverage` rake task — diffs `spec/fixtures/graphql_schema.json` against the gem and fails CI when the schema gains a type, field, or enum value the gem doesn't represent.
+- `rake gql:fetch_schema` — refreshes the saved introspection from a live instance using `FEEDPIM_URL` + `FEEDPIM_TOKEN` env vars.
+- `spec/fixtures/graphql_schema.json` — full introspection captured from production; the source of truth for the coverage gate.
+
+### Out of scope (Phase 2)
+
+- Selective field fetching (every query fetches the full Product).
+- Fragments and custom variables for the typed `products.search` helper. Use `client.graphql.execute(query, variables:)` for arbitrary queries.
+
 ## [1.0.0]
 
 Phase 4: base data + integrations. **Full surface — 120 of 120 operations covered.**

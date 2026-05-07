@@ -98,6 +98,9 @@ module FeedPim
     # @return [Resources::ExternalJobConfigs]
     def external_job_configs = @external_job_configs ||= Resources::ExternalJobConfigs.new(self)
 
+    # @return [FeedPim::GraphQL::Client] GraphQL client sharing this connection
+    def graphql = @graphql ||= FeedPim::GraphQL::Client.new(self)
+
     private
 
     def build_authenticator
