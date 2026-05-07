@@ -97,9 +97,10 @@ module FeedPim
       # @param decoder [Symbol, Proc, nil]
       def request(method, path, params: nil, body: nil, decoder: nil)
         encoded_body = body && Base.camelize_keys(body)
+        encoded_params = params && Base.camelize_keys(params)
         full_path = "#{client.config.api_path}#{path}"
         response = connection.public_send(method, full_path) do |req|
-          req.params.update(params) if params
+          req.params.update(encoded_params) if encoded_params
           req.body = encoded_body if encoded_body
         end
         decode(response.body, decoder)

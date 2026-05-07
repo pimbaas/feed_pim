@@ -47,6 +47,24 @@ module FeedPim
     # @return [Resources::Languages]
     def languages = @languages ||= Resources::Languages.new(self)
 
+    # @return [Resources::Structures]
+    def structures = @structures ||= Resources::Structures.new(self)
+
+    # @return [Resources::StructureNodes]
+    def structure_nodes = @structure_nodes ||= Resources::StructureNodes.new(self)
+
+    # @return [Resources::StructureProducts]
+    def structure_products = @structure_products ||= Resources::StructureProducts.new(self)
+
+    # @return [Resources::ProductMedia]
+    def product_media = @product_media ||= Resources::ProductMedia.new(self)
+
+    # @return [Resources::ProductRelations]
+    def product_relations = @product_relations ||= Resources::ProductRelations.new(self)
+
+    # @return [Resources::ProductVariants]
+    def product_variants = @product_variants ||= Resources::ProductVariants.new(self)
+
     private
 
     def build_authenticator

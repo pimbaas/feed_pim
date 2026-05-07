@@ -3,14 +3,24 @@
 RSpec.describe FeedPim::Client do
   include_context "with client"
 
-  it "exposes the 7 Phase-1 resource accessors" do
-    expect(client.products).to be_a(FeedPim::Resources::Products)
-    expect(client.product_attributes).to be_a(FeedPim::Resources::ProductAttributes)
-    expect(client.product_templates).to be_a(FeedPim::Resources::ProductTemplates)
-    expect(client.attributes).to be_a(FeedPim::Resources::Attributes)
-    expect(client.attribute_groups).to be_a(FeedPim::Resources::AttributeGroups)
-    expect(client.product_statuses).to be_a(FeedPim::Resources::ProductStatuses)
-    expect(client.languages).to be_a(FeedPim::Resources::Languages)
+  {
+    products: FeedPim::Resources::Products,
+    product_attributes: FeedPim::Resources::ProductAttributes,
+    product_templates: FeedPim::Resources::ProductTemplates,
+    attributes: FeedPim::Resources::Attributes,
+    attribute_groups: FeedPim::Resources::AttributeGroups,
+    product_statuses: FeedPim::Resources::ProductStatuses,
+    languages: FeedPim::Resources::Languages,
+    structures: FeedPim::Resources::Structures,
+    structure_nodes: FeedPim::Resources::StructureNodes,
+    structure_products: FeedPim::Resources::StructureProducts,
+    product_media: FeedPim::Resources::ProductMedia,
+    product_relations: FeedPim::Resources::ProductRelations,
+    product_variants: FeedPim::Resources::ProductVariants
+  }.each do |accessor, klass|
+    it "exposes #{accessor} as a #{klass}" do
+      expect(client.public_send(accessor)).to be_a(klass)
+    end
   end
 
   it "memoizes resource instances" do

@@ -6,7 +6,7 @@ This gem replaces the older [`feed_pim_api`](https://github.com/pimbaas/feed_pim
 
 ## Status
 
-**Phase 1** — 35 of 120 operations covered. See [`CHANGELOG.md`](CHANGELOG.md) for what ships in each phase.
+**Phase 2** — 69 of 120 operations covered. See [`CHANGELOG.md`](CHANGELOG.md) for what ships in each phase.
 
 ## Installation
 

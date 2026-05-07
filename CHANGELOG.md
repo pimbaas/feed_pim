@@ -4,6 +4,25 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+Phase 2: structures + media + relations + variants. **69 of 120 operations now covered.**
+
+### Added
+
+- `Resources::Structures` (5 ops) — list, create, get, patch, delete. `list` accepts arbitrary filter kwargs (e.g. `product_duplicate_restriction:`).
+- `Resources::StructureNodes` (6 ops) — full CRUD plus `list_children` with optional `node_types:` filter.
+- `Resources::StructureProducts` (5 ops) — list / add / replace / delete / delete_all per node.
+- `Resources::ProductMedia` (6 ops) — list (returns `Array<ProductMedia>` with nested `ProductMediaInfo`), create, get, patch, delete, sort.
+- `Resources::ProductRelations` (7 ops) — list_by_type, upsert, delete, bulk_add, bulk_delete, delete_all_by_type, summary.
+- `Resources::ProductVariants` (5 ops) — list, bulk_add, bulk_delete, sort, delete.
+- `Types::CountedList` — alternate paginated envelope (`{content, page, size, totalCount}`) used by relation and variant list endpoints.
+- 11 new typed response classes: `Structure`, `StructureNode`, `StructureNodeItem`, `StructureNodeChildItem`, `StructureProductItem`, `ProductMedia`, `ProductMediaInfo`, `ProductRelation`, `ProductRelationSummaryItem`, `ProductVariant`.
+
+### Changed
+
+- `Resources::Base#request` now camelCases query parameter keys (not just request bodies). Filter kwargs like `node_types:` now correctly become `nodeTypes` query params.
+
 ## [0.1.0]
 
 Initial release. Phase 1 of the Feed PIM v2 REST API client.
