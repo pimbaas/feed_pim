@@ -3,6 +3,8 @@
 module FeedPim
   module Resources
     class Relations < Base
+      include NameLookup
+
       operation :listRelations
       def list(page:, size:, sort:)
         request(

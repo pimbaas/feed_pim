@@ -4,6 +4,11 @@ module FeedPim
   # Base error class for all FeedPim errors.
   class Error < StandardError; end
 
+  # Raised when a client-side lookup helper (find_by_name!, find_by_code!,
+  # etc.) finds no matching record after iterating the resource. Distinct
+  # from {NotFoundError}, which is for HTTP 404 responses.
+  class LookupError < Error; end
+
   # Raised when a network connection cannot be established.
   class ConnectionError < Error; end
 

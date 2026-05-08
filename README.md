@@ -6,7 +6,25 @@ This gem replaces the older [`feed_pim_api`](https://github.com/pimbaas/feed_pim
 
 ## Status
 
-**1.2.0 — full REST surface + GraphQL with selective fetching.** Every one of the 120 REST operations across 24 controllers is implemented (gated by `rake api:coverage`), and every OBJECT type, ENUM, and the single root query of the GraphQL schema is implemented (gated by `rake gql:coverage`). The `products` query helper supports top-level pruning via `select:`, raw content selections via `fields:`, and a `Fragments` library for composing your own selections. See [`CHANGELOG.md`](CHANGELOG.md) for the per-phase history.
+**1.3.0 — full REST + GraphQL + client-side lookup helpers.** Every one of the 120 REST operations across 24 controllers is implemented (gated by `rake api:coverage`), and every OBJECT type, ENUM, and the single root query of the GraphQL schema is implemented (gated by `rake gql:coverage`). The `products` query supports top-level pruning via `select:`, raw content via `fields:`, and a `Fragments` library. Base-data resources expose `find_by_name` / `id_for_name` so callers don't have to hardcode UUIDs. See [`CHANGELOG.md`](CHANGELOG.md) for the per-phase history.
+
+### Looking things up by name
+
+```ruby
+# Resolve "the NOBB Nummer attribute" once; cached for the client's lifetime
+nobb_attr_uuid = client.attributes.id_for_name("NOBB Nummer")
+
+# Or get the full Attribute (case-insensitive by default; `language: "nb"` to restrict)
+client.attributes.find_by_name("nrf nummer", language: "nb")
+
+# Bang version raises FeedPim::LookupError on miss
+client.relations.find_by_name!("Tilbehør")
+
+# Languages key by code, not localized name
+client.languages.find_by_code("nb")
+```
+
+Available on: `attributes`, `attribute_groups`, `relations`, `entity_types`, `media_roles`, `product_statuses` (`find_by_name`), and `languages` (`find_by_code`).
 
 ### GraphQL quick start
 

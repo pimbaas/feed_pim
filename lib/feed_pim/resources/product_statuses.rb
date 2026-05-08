@@ -3,6 +3,8 @@
 module FeedPim
   module Resources
     class ProductStatuses < Base
+      include NameLookup
+
       operation :listProductStatuses
       def list(page:, size:, sort:)
         request(

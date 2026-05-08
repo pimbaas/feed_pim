@@ -3,6 +3,8 @@
 module FeedPim
   module Resources
     class EntityTypes < Base
+      include NameLookup
+
       operation :listEntityTypes
       def list(page:, size:, sort:)
         request(

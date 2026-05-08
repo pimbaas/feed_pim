@@ -3,6 +3,8 @@
 module FeedPim
   module Resources
     class MediaRoles < Base
+      include NameLookup
+
       operation :listMediaRoles
       def list(page:, size:, sort:)
         request(

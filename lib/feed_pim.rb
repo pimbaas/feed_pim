@@ -66,6 +66,7 @@ require_relative "feed_pim/middleware/authentication"
 require_relative "feed_pim/middleware/error_mapper"
 
 require_relative "feed_pim/resources/base"
+require_relative "feed_pim/resources/name_lookup"
 require_relative "feed_pim/resources/products"
 require_relative "feed_pim/resources/product_attributes"
 require_relative "feed_pim/resources/product_templates"

@@ -4,6 +4,25 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.0]
+
+Client-side lookup helpers — find base-data resources by name without hardcoding UUIDs.
+
+### Added
+
+- **`Resources::NameLookup`** module providing `find_by_name`, `find_by_name!`, `id_for_name`, and `reset_name_lookup_cache!`. Iterates the resource via the existing `each` helper and matches the localized `name` array entries (case-insensitive by default; `language:` and `case_sensitive:` options). Results are memoized per `(name, language, case_sensitive)` tuple — repeat lookups don't re-iterate.
+- Included in **`attributes`**, **`attribute_groups`**, **`relations`**, **`entity_types`**, **`media_roles`**, and **`product_statuses`**.
+- **`Languages#find_by_code`** + `find_by_code!` + `reset_code_cache!` — same idea, but keyed by 2-letter code (`"nb"`, `"en"`) since the language items use `code` instead of a localized `name`.
+- New **`FeedPim::LookupError`** exception raised by the bang variants when no match is found. Distinct from `NotFoundError` (HTTP 404).
+
+### Why
+
+Live testing surfaced the same friction repeatedly: callers had to hardcode UUIDs like `b6cb0dda-7efd-43a6-911d-f357971a4c53` for "the NOBB Nummer attribute" because there was no name-to-id resolver. With this release the same lookup is `client.attributes.id_for_name("NOBB Nummer")`, with the result cached for the lifetime of the client.
+
+### Live verification
+
+Confirmed against production: `attributes.find_by_name("NOBB Nummer")` returns the right Attribute, case-insensitive lookups work, language filtering works, the bang version raises with a clear message, memoization holds (1 HTTP call across 3 repeat lookups), and `languages.find_by_code("nb")` returns the configured Norwegian language.
+
 ## [1.2.0]
 
 GraphQL Phase 2 — selective fetching and a fragment library for the `products` query.

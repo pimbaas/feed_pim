@@ -3,6 +3,8 @@
 module FeedPim
   module Resources
     class Attributes < Base
+      include NameLookup
+
       operation :listAttributes
       def list(page:, size:, sort:)
         request(

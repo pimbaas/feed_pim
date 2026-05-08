@@ -3,6 +3,8 @@
 module FeedPim
   module Resources
     class AttributeGroups < Base
+      include NameLookup
+
       operation :listAttributeGroups
       def list(page:, size:, sort:)
         request(
