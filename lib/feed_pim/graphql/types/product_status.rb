@@ -3,7 +3,9 @@
 module FeedPim
   module GraphQL
     module Types
-      ProductStatus = Data.define(:id, :code, :active, :name)
+      # `code` was removed from the PIM schema in mid-2026 (the status is
+      # identified by `id` and displayed via `name`).
+      ProductStatus = Data.define(:id, :active, :name)
     end
   end
 end

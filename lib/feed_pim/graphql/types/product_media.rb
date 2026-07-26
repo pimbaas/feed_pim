@@ -4,7 +4,6 @@ module FeedPim
   module GraphQL
     module Types
       ProductMedia = Data.define(
-        :id,
         :media_id,
         :sort_no,
         :media_type,

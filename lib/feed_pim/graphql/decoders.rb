@@ -42,8 +42,17 @@ module FeedPim
             long_range: ->(v) { v && decode_long_range(v) },
             float_range: ->(v) { v && decode_float_range(v) },
             date_range: ->(v) { v && decode_date_range(v) },
-            text_value: ->(v) { decode_translation_entry_array(v) }
+            text_value: ->(v) { decode_translation_entry_array(v) },
+            data_register_value: ->(v) { v && decode_data_register_value(v) },
+            data_register_values: ->(v) { v&.map { |d| decode_data_register_value(d) } }
           }
+        )
+      end
+
+      def decode_data_register_value(hash)
+        Resources::Base.decode_data(
+          Types::DataRegisterValue, hash,
+          decoders: { name: ->(v) { decode_translation_entry_array(v) } }
         )
       end
 
@@ -54,25 +63,6 @@ module FeedPim
             value: ->(v) { v && decode_attribute_value(v) },
             inherited: ->(v) { v && decode_inherit(v) }
           }
-        )
-      end
-
-      def decode_packaging_attribute_value(hash)
-        Resources::Base.decode_data(
-          Types::PackagingAttributeValue, hash,
-          decoders: {
-            long_range: ->(v) { v && decode_long_range(v) },
-            float_range: ->(v) { v && decode_float_range(v) },
-            date_range: ->(v) { v && decode_date_range(v) },
-            text_value: ->(v) { decode_translation_entry_array(v) }
-          }
-        )
-      end
-
-      def decode_packaging_attribute(hash)
-        Resources::Base.decode_data(
-          Types::PackagingAttribute, hash,
-          decoders: { value: ->(v) { v && decode_packaging_attribute_value(v) } }
         )
       end
 
@@ -160,7 +150,7 @@ module FeedPim
           Types::ProductPackaging, hash,
           decoders: {
             name: ->(v) { decode_translation_entry_array(v) },
-            attributes: ->(v) { v&.map { |a| decode_packaging_attribute(a) } }
+            attributes: ->(v) { v&.map { |a| decode_attribute(a) } }
           }
         )
       end

@@ -3,7 +3,7 @@
 module FeedPim
   module GraphQL
     module Types
-      ProductMediaRole = Data.define(:id, :code)
+      ProductMediaRole = Data.define(:id)
     end
   end
 end
