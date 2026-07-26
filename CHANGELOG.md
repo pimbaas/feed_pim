@@ -4,6 +4,19 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0]
+
+Realign the GraphQL surface with the mid-2026 PIM schema. The schema drifted server-side and every query selecting `product_status` (including produkt's nightly v2 sync) failed validation with `FieldUndefined: ProductStatus.code` — for ~77 consecutive nights.
+
+### Changed (breaking)
+
+- **`ProductStatus`** loses `code` (removed from the schema; statuses are identified by `id`, displayed via `name`).
+- **`ProductHead`** (the `productType` target): `code` → `id`.
+- **`AttributeValue`**: the flat `data_register_value_id/_ids/_key/_keys` scalars are replaced by typed `data_register_value` / `data_register_values` (new **`DataRegisterValue`** = `id`, `name`, `key`).
+- **`ProductPackaging`** loses the dimension/unit fields (`packaging_type`, `consists_of_*`, `unit`, `deliverable`, `height/length/width/volume/weight`, `stocked`) — they surface as regular attributes now; its `attributes` decode through the standard `Attribute` type (the `PackagingAttribute`/`PackagingAttributeValue` types and the `PackagingAttributeDataType` enum are gone from the schema and removed here).
+- **`ProductMedia`** loses `id` (`media_id` remains); **`ProductMediaRole`** loses `code`.
+- Fragments updated to match throughout; `spec/fixtures/graphql_schema.json` refreshed from the live API (2026-07-26), which is what the schema-coverage spec verifies against.
+
 ## [1.3.0]
 
 Client-side lookup helpers — find base-data resources by name without hardcoding UUIDs.

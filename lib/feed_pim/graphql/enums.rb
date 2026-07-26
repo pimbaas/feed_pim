@@ -55,19 +55,6 @@ module FeedPim
         ALL = [AND, OR].freeze
       end
 
-      module PackagingAttributeDataType
-        LONG                = "LONG"
-        FLOAT               = "FLOAT"
-        DATE                = "DATE"
-        BOOLEAN             = "BOOLEAN"
-        TEXT                = "TEXT"
-        UNI_TEXT            = "UNI_TEXT"
-        DATA_REGISTER       = "DATA_REGISTER"
-        DATA_REGISTER_MULTI = "DATA_REGISTER_MULTI"
-        ALL = [LONG, FLOAT, DATE, BOOLEAN, TEXT, UNI_TEXT,
-               DATA_REGISTER, DATA_REGISTER_MULTI].freeze
-      end
-
       module ProductKind
         BASE    = "BASE"
         PRODUCT = "PRODUCT"

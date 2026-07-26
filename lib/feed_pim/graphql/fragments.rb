@@ -47,11 +47,11 @@ module FeedPim
       ALTERNATIVE_NAME = "alternativeName { languageCode value }"
 
       PRODUCT_STATUS = <<~GQL.strip
-        productStatus { id code active name { languageCode value } }
+        productStatus { id active name { languageCode value } }
       GQL
 
       PRODUCT_TYPE = <<~GQL.strip
-        productType { code name { languageCode value } }
+        productType { id name { languageCode value } }
       GQL
 
       ATTRIBUTE_VALUE = <<~GQL.strip
@@ -65,10 +65,8 @@ module FeedPim
           booleanValue
           textValue { languageCode value }
           uniTextValue
-          dataRegisterValueId
-          dataRegisterValueIds
-          dataRegisterValueKey
-          dataRegisterValueKeys
+          dataRegisterValue { id name { languageCode value } key }
+          dataRegisterValues { id name { languageCode value } key }
         }
       GQL
 
@@ -148,25 +146,15 @@ module FeedPim
           id
           packagingId
           packagingName
-          packagingType
           name { languageCode value }
           gtin
-          consistsOfCount
-          consistsOfUnit
-          unit
-          deliverable
-          height
-          length
-          width
-          volume
-          weight
-          stocked
           modifiedTime
           attributes {
             id
             dataType
             range
             modifiedTime
+            inherited { inheritedLanguages inheritedValue }
             #{ATTRIBUTE_VALUE}
           }
         }
@@ -174,7 +162,6 @@ module FeedPim
 
       MEDIA = <<~GQL.strip
         media {
-          id
           mediaId
           sortNo
           mediaType
@@ -185,7 +172,7 @@ module FeedPim
           description
           publicUrl
           alternativeText { languageCode value }
-          mediaRoles { id code }
+          mediaRoles { id }
         }
       GQL
 

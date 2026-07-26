@@ -3,23 +3,14 @@
 module FeedPim
   module GraphQL
     module Types
+      # The mid-2026 schema moved the dimension/unit fields off the packaging
+      # object (they surface as regular attributes instead).
       ProductPackaging = Data.define(
         :id,
         :packaging_id,
         :packaging_name,
-        :packaging_type,
         :name,
         :gtin,
-        :consists_of_count,
-        :consists_of_unit,
-        :unit,
-        :deliverable,
-        :height,
-        :length,
-        :width,
-        :volume,
-        :weight,
-        :stocked,
         :modified_time,
         :attributes
       )

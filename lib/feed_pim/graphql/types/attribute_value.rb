@@ -15,10 +15,8 @@ module FeedPim
         :boolean_value,
         :text_value,
         :uni_text_value,
-        :data_register_value_id,
-        :data_register_value_ids,
-        :data_register_value_key,
-        :data_register_value_keys
+        :data_register_value,
+        :data_register_values
       )
     end
   end

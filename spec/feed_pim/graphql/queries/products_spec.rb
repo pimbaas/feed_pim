@@ -33,9 +33,9 @@ RSpec.describe FeedPim::GraphQL::Queries::Products do
                                         {
                                           id: "p1", productNo: "1", base: false,
                                           name: [{ languageCode: "nb", value: "Foo" }],
-                                          productStatus: { id: "s", code: "REG", active: true,
+                                          productStatus: { id: "s", active: true,
                                                            name: [{ languageCode: "nb", value: "Reg" }] },
-                                          productType: { code: "tpl", name: [] },
+                                          productType: { id: "tpl", name: [] },
                                           attributes: [
                                             { id: "a1", dataType: "LONG", range: false,
                                               value: { longValue: "60504444", textValue: [],
@@ -67,7 +67,7 @@ RSpec.describe FeedPim::GraphQL::Queries::Products do
       expect(product).to be_a(FeedPim::GraphQL::Types::Product)
       expect(product.product_no).to eq("1")
       expect(product.product_status).to be_a(FeedPim::GraphQL::Types::ProductStatus)
-      expect(product.product_status.code).to eq("REG")
+      expect(product.product_status.id).to eq("s")
       expect(product.product_status.active).to be(true)
       expect(product.attributes.first).to be_a(FeedPim::GraphQL::Types::Attribute)
       expect(product.attributes.first.value).to be_a(FeedPim::GraphQL::Types::AttributeValue)
