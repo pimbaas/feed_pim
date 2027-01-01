@@ -18,6 +18,8 @@ operations:
 - ProductVariants#sort
 sent: []
 fields:
+- AttributeValueDto.data_register_line_key
+- AttributeValueDto.data_register_line_keys
 - 'Attributes#create: Attribute.uom_code'
 - 'Attributes#get: Attribute.uom_code'
 - 'Attributes#list: Attribute.uom_code'

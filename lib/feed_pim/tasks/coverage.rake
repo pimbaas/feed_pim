@@ -34,10 +34,14 @@ module FeedPim
     SENT_BODIES = {
       "Products#create" => { product_no: 1, alt_product_no: 1, name: [{ language_code: 1, value: 1 }],
                              product_template_id: 1, product_status_id: 1, type: 1 },
-      "Products#patch" => { product_no: 1, alt_product_no: 1, product_status_id: 1 },
+      "Products#patch" => { product_no: 1, alt_product_no: 1, product_status_id: 1, product_template_id: 1 },
       "ProductAttributes#upsert" => { value: { integer: 1, boolean: 1 } },
       "StructureProducts#add" => { products: [{ product_id: 1 }] }
     }.freeze
+
+    # Values that the gem hands on as plain hashes, with these keys.
+    VALUE_SCHEMAS = { AttributeValueDto: "AttributeValueResponse", LongRangeDto: "LongRangeDto",
+                      DecimalRangeDto: "DecimalRangeDto", DateRangeDto: "DateRangeDto" }.freeze
 
     Call = Struct.new(:verb, :path, :params, :body, :result)
     Request = Struct.new(:params, :body)
@@ -72,6 +76,8 @@ module FeedPim
 
       def calls = @operations.keys.to_set
       def operation(verb, path) = @operations[[verb, path]]
+
+      def field?(schema, name) = @schemas.dig(schema, "properties")&.key?(name) || false
 
       # @return [Object, nil] an answer with every field the document has
       def answer(verb, path)
@@ -146,7 +152,21 @@ module FeedPim
       gone, live = gem_calls(document).partition { |_name, call| document.operation(call.verb, call.path).nil? }
       { "operations" => gone.map(&:first).sort,
         "sent" => live.flat_map { |name, call| document.refusals(call).map { |fault| "#{name}: #{fault}" } }.sort,
-        "fields" => live.flat_map { |name, call| empty_parts(call.result).map { |part| "#{name}: #{part}" } }.sort }
+        "fields" => (live.flat_map { |name, call| unread(call).map { |part| "#{name}: #{part}" } } +
+                     gone_value_keys(document)).sort }
+    end
+
+    def unread(call)
+      return ["no answer"] if call.result.nil? && call.verb != "delete"
+
+      empty_parts(call.result)
+    end
+
+    def gone_value_keys(document)
+      VALUE_SCHEMAS.flat_map do |type, schema|
+        gone = Types.const_get(type).members.reject { |key| document.field?(schema, Resources::Base.camel_case(key)) }
+        gone.map { |key| "#{type}.#{key}" }
+      end
     end
 
     # @return [Hash{String=>Call}] the call each resource method makes, with what it returned

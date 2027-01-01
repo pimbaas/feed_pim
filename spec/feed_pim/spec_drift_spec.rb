@@ -57,6 +57,17 @@ RSpec.describe "Spec drift" do # rubocop:disable RSpec/DescribeClass
       expect(new_drift("fields")).to include("Products#get: Product.product_no")
     end
 
+    it "reports a key that is renamed inside an attribute value" do
+      properties = properties_of("AttributeValueResponse")
+      properties["long"] = properties.delete("integer")
+      expect(new_drift("fields")).to eq(["AttributeValueDto.integer"])
+    end
+
+    it "reports a create that stops answering with what it made" do
+      spec.dig("paths", "/v2/products", "post")["responses"] = { "202" => { "description" => "Accepted" } }
+      expect(new_drift("fields")).to eq(["Products#create: no answer"])
+    end
+
     it "reports a field that Produkt sends and the API no longer takes, or that it now requires" do
       properties = properties_of("ProductCreateRequest")
       properties["number"] = properties.delete("productNo")
