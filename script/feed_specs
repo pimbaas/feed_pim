@@ -45,7 +45,7 @@ def check_queries(schema)
   end
 end
 
-# The searches that Produkt makes, and a sort.
+# Common searches, and a sort.
 SEARCHES = [
   { search: { head: { product_no: "1" } } },
   { search: { head: { product_nos: ["1"], ids: ["1"], match_type: :exact } } },

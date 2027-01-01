@@ -43,7 +43,7 @@ All notable changes to this gem will be documented in this file.
 
 ## [1.4.0]
 
-Realign the GraphQL surface with the mid-2026 PIM schema. The schema drifted server-side and every query selecting `product_status` (including produkt's nightly v2 sync) failed validation with `FieldUndefined: ProductStatus.code` — for ~77 consecutive nights.
+Realign the GraphQL surface with the mid-2026 PIM schema. The schema drifted server-side and every query selecting `product_status` failed validation with `FieldUndefined: ProductStatus.code` — for ~77 consecutive nights.
 
 ### Changed (breaking)
 

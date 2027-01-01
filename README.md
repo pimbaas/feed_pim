@@ -211,7 +211,7 @@ end
 
 `bundle exec rake api:coverage gql:coverage` checks every call, the parameters and fields it sends and reads, and every GraphQL name in the gem against the specs in `spec/fixtures/`, and fails when one is gone from the API. Differences we know about are in `spec/fixtures/known_drift.yml`.
 
-`script/feed_specs check` does the same against Feed's live, public specs, and validates every GraphQL query and the searches Produkt makes. It runs every day in GitHub Actions. `script/feed_specs refresh` stores the live specs as the fixtures.
+`script/feed_specs check` does the same against Feed's live, public specs, and validates every GraphQL query and some common searches. It runs every day in GitHub Actions. `script/feed_specs refresh` stores the live specs as the fixtures.
 
 ## Development
 
