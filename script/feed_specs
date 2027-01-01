@@ -1,0 +1,94 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Compares the gem with the specs Feed publishes without a login.
+#
+#   script/feed_specs check     fails when something the gem uses is gone
+#   script/feed_specs refresh   stores the live specs as the fixtures
+#
+# Run it without `bundle exec`: it installs graphql for itself, so that the
+# gem's own bundle doesn't need it.
+
+require "bundler/inline"
+
+ROOT = File.expand_path("..", __dir__)
+
+gemfile do
+  source "https://rubygems.org"
+  gemspec path: ROOT
+  gem "graphql", "~> 2.4"
+  gem "rake", "~> 13.2"
+end
+
+require "feed_pim"
+require "net/http"
+require "rake"
+require "tmpdir"
+
+BASE_URL = ENV.fetch("FEEDPIM_URL", "https://knexus.feed-pim.no")
+
+def download(path)
+  response = Net::HTTP.get_response(URI("#{BASE_URL}#{path}"))
+  return response.body.force_encoding("UTF-8") if response.is_a?(Net::HTTPSuccess)
+
+  abort "#{path} answered HTTP #{response.code}"
+end
+
+# @return [Integer] the number of queries the schema refuses
+def check_queries(schema)
+  queries = FeedPim::GraphQL::Queries::Products.new(nil)
+  fields = FeedPim::GraphQL::Fragments::FULL_PRODUCT
+  ([nil] + fields.map { |field| [field] }).count do |select|
+    errors = schema.validate(queries.send(:build_query, select: select, fields: nil))
+    errors.each { |error| puts "GraphQL refuses #{select&.first || "the full query"}: #{error.message}" }
+    errors.any?
+  end
+end
+
+# The searches that Produkt makes, and a sort.
+SEARCHES = [
+  { search: { head: { product_no: "1" } } },
+  { search: { head: { product_nos: ["1"], ids: ["1"], match_type: :exact } } },
+  { search: { attributes: [{ attribute_id: "1", operator: :eq, value: "1" }] } },
+  { sort: [{ property: "productNo", direction: :asc }] }
+].freeze
+
+# @return [Integer] the number of searches the schema refuses
+def check_searches(schema)
+  client = Struct.new(:schema) do
+    def execute(query, variables:)
+      errors = GraphQL::Query.new(schema, query, variables: variables).variables.errors
+      errors.each { |error| puts "GraphQL refuses a search: #{error.message}" }
+      throw :checked, errors.any?
+    end
+  end
+  queries = FeedPim::GraphQL::Queries::Products.new(client.new(schema))
+  SEARCHES.count { |arguments| catch(:checked) { queries.search(**arguments) } }
+end
+
+def run_task(name)
+  Rake::Task[name].invoke
+  true
+rescue SystemExit
+  false
+end
+
+command = ARGV.first
+abort "Usage: script/feed_specs check|refresh" unless %w[check refresh].include?(command)
+
+openapi = JSON.parse(download("/api/v3/api-docs"))
+schema = GraphQL::Schema.from_definition(download("/api/graphql/schema.graphql"))
+
+Dir.mktmpdir do |tmp|
+  target = command == "refresh" ? "#{ROOT}/spec/fixtures" : tmp
+  File.write("#{target}/openapi.json", "#{JSON.pretty_generate(openapi)}\n")
+  File.write("#{target}/graphql_schema.json", "#{JSON.pretty_generate(schema.as_json)}\n")
+  next if command == "refresh"
+
+  ENV["FEEDPIM_OPENAPI"] = "#{target}/openapi.json"
+  ENV["FEEDPIM_GRAPHQL_SCHEMA"] = "#{target}/graphql_schema.json"
+  Dir["#{ROOT}/lib/feed_pim/tasks/*.rake"].each { |file| load file }
+  passed = [run_task("api:coverage"), run_task("gql:coverage"), check_queries(schema).zero?,
+            check_searches(schema).zero?]
+  exit 1 unless passed.all?
+end

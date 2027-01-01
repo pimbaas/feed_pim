@@ -37,6 +37,14 @@ RSpec.describe FeedPim::GraphQL::Client do
       end
   end
 
+  it "raises InvalidResponseError when the answer is not JSON" do
+    config.max_retries = 0
+    stub_request(:post, "#{api_url}/graphql")
+      .to_return(status: 200, body: "<html></html>", headers: { "Content-Type" => "text/html" })
+
+    expect { client.graphql.execute("query { products { id } }") }.to raise_error(FeedPim::InvalidResponseError)
+  end
+
   it "exposes a memoized .products helper" do
     expect(client.graphql.products).to be_a(FeedPim::GraphQL::Queries::Products)
     expect(client.graphql.products).to be(client.graphql.products)

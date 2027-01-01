@@ -27,6 +27,7 @@ RSpec.describe FeedPim::Middleware::ErrorMapper do
         expect(err.problem_detail).not_to be_nil
         expect(err.problem_detail.title).to eq("Bad request")
         expect(err.problem_detail.detail).to eq("Invalid input")
+        expect(err.message).to eq("Bad request: Invalid input")
       }
   end
 
@@ -50,11 +51,20 @@ RSpec.describe FeedPim::Middleware::ErrorMapper do
   end
 
   it "maps 429 with Retry-After" do
+    config.max_retries = 0
     stub_request(:get, "#{api_url}/v2/products/x")
       .to_return(status: 429, body: "{}", headers: { "Content-Type" => "application/json", "Retry-After" => "30" })
     expect { client.products.get("x") }.to raise_error(FeedPim::TooManyRequestsError) { |err|
       expect(err.retry_after).to eq(30)
     }
+  end
+
+  it "raises InvalidResponseError for a page whose bytes don't match its charset" do
+    config.max_retries = 0
+    stub_request(:get, "#{api_url}/v2/products/x")
+      .to_return(status: 200, body: "p\xE5g\xE5r".dup.force_encoding("UTF-8"),
+                 headers: { "Content-Type" => "text/html; charset=utf-8" })
+    expect { client.products.get("x") }.to raise_error(FeedPim::InvalidResponseError)
   end
 
   it "maps unknown 4xx to UnexpectedResponseError" do
@@ -63,5 +73,41 @@ RSpec.describe FeedPim::Middleware::ErrorMapper do
     expect { client.products.get("x") }.to raise_error(FeedPim::UnexpectedResponseError) { |err|
       expect(err.status_code).to eq(418)
     }
+  end
+
+  describe "a 2xx that is not JSON" do
+    let(:url) { "#{api_url}/v2/products/x" }
+    let(:html) { { status: 200, body: "<html>Vedlikehold</html>", headers: { "Content-Type" => "text/html" } } }
+
+    before { config.max_retries = 0 }
+
+    it "raises InvalidResponseError with the body" do
+      stub_request(:get, url).to_return(html)
+      expect { client.products.get("x") }.to raise_error(FeedPim::InvalidResponseError) { |err|
+        expect(err).to be_a(FeedPim::ServiceUnavailableError)
+        expect(err.status_code).to eq(200)
+        expect(err.response_body).to include("Vedlikehold")
+      }
+    end
+
+    it "does not report a delete as done" do
+      stub_request(:delete, url).to_return(html)
+      expect { client.products.delete("x") }.to raise_error(FeedPim::InvalidResponseError)
+    end
+
+    it "raises it for malformed JSON" do
+      stub_request(:get, url).to_return(status: 200, body: "{oops", headers: { "Content-Type" => "application/json" })
+      expect { client.products.get("x") }.to raise_error(FeedPim::InvalidResponseError)
+    end
+
+    it "raises it for a read with an empty body" do
+      stub_request(:get, url).to_return(status: 200, body: "")
+      expect { client.products.get("x") }.to raise_error(FeedPim::InvalidResponseError)
+    end
+
+    it "keeps the status of an error with malformed JSON" do
+      stub_request(:get, url).to_return(status: 404, body: "{oops", headers: { "Content-Type" => "application/json" })
+      expect { client.products.get("x") }.to raise_error(FeedPim::NotFoundError)
+    end
   end
 end

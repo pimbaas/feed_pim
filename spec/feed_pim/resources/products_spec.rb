@@ -66,6 +66,14 @@ RSpec.describe FeedPim::Resources::Products do
       expect(product.id).to eq("new-id")
       expect(product.product_no).to eq("X-1")
     end
+
+    it "sends async in the query, not in the body" do
+      stub_request(:post, "#{api_url}/v2/products?async=false")
+        .with(body: { "productNo" => "X-1" }.to_json)
+        .to_return(status: 201, body: { id: "new-id" }.to_json, headers: { "Content-Type" => "application/json" })
+
+      expect(client.products.create(async: false, product_no: "X-1").id).to eq("new-id")
+    end
   end
 
   describe "#get" do

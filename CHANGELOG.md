@@ -4,6 +4,34 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [1.5.0]
+
+### Changed
+
+- **Network errors are raised as `FeedPim::TimeoutError` and `FeedPim::ConnectionError`.** The Faraday error is the `#cause`. Code that rescues `Faraday::TimeoutError` or `Faraday::ConnectionFailed` around this client must change.
+- 429, 502, 503 and 504 are retried, and so are GraphQL queries. A POST or PATCH is only retried after 429.
+- 502 and 504 raise `FeedPim::GatewayError`, a `ServiceUnavailableError`, not `UnexpectedResponseError`.
+- A 2xx that isn't JSON raises `FeedPim::InvalidResponseError`, a `ServiceUnavailableError`. Deletes used to report success.
+- A token server that is down raises `ServiceUnavailableError` or `TooManyRequestsError`, not `AuthenticationError`.
+- Error messages hold both the title and the detail from Feed.
+- `ProductTemplate#default_type` and `ProductStatus#default_status` are now `default`. The old readers stay until 2.0.0.
+- `product_attributes.bulk_upsert` returns nil, not `[]`, when Feed only accepts the values.
+
+### Fixed
+
+- A request that was repeated after a 401 and a new token sent the 401 answer as its body, not its own.
+
+### Added
+
+- `max_retry_wait`, the longest wait before a repeat.
+- `async:` on `products.create`, `product_attributes.bulk_upsert` and `product_media.create` and `patch`.
+- `parent_id` and `modified_time` on structure node items.
+- `script/feed_specs` and a daily workflow that compare the gem with Feed's public specs.
+
+### Known
+
+- 15 calls in the gem are gone from the API, and others lack fields or fail on the answer, such as the lists of languages, file types and EPDs: see `spec/fixtures/known_drift.yml`. They are fixed in 2.0.0.
+
 ## [1.4.0]
 
 Realign the GraphQL surface with the mid-2026 PIM schema. The schema drifted server-side and every query selecting `product_status` (including produkt's nightly v2 sync) failed validation with `FieldUndefined: ProductStatus.code` — for ~77 consecutive nights.

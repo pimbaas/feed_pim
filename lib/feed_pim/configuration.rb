@@ -31,6 +31,8 @@ module FeedPim
     attr_accessor :static_token, :client_id, :client_secret, :token_url, :scope
     # @return [Integer]
     attr_accessor :open_timeout, :read_timeout, :write_timeout, :max_retries
+    # @return [Numeric] the longest wait before a repeat. A longer Retry-After is not waited for.
+    attr_accessor :max_retry_wait
     # @return [String]
     attr_accessor :user_agent
     # @return [Object, nil]
@@ -45,6 +47,7 @@ module FeedPim
       @read_timeout = 30
       @write_timeout = 30
       @max_retries = 3
+      @max_retry_wait = 30
       @user_agent = "feed_pim-ruby/#{FeedPim::VERSION}"
       @faraday_adapter = nil # nil means Faraday.default_adapter at use-time
     end

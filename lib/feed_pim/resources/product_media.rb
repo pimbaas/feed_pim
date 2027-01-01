@@ -16,9 +16,10 @@ module FeedPim
       end
 
       operation :createProductMedia
-      def create(product_id, **body)
+      def create(product_id, async: nil, **body)
         request(
           :post, "/v2/products/#{product_id}/media",
+          params: async_param(async),
           body: body,
           decoder: :decode_media
         )
@@ -30,9 +31,10 @@ module FeedPim
       end
 
       operation :patchProductMedia
-      def patch(product_id, id, **body)
+      def patch(product_id, id, async: nil, **body)
         request(
           :patch, "/v2/products/#{product_id}/media/#{id}",
+          params: async_param(async),
           body: body,
           decoder: :decode_media
         )

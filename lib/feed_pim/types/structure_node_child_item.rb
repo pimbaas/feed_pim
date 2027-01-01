@@ -2,6 +2,6 @@
 
 module FeedPim
   module Types
-    StructureNodeChildItem = Data.define(:id, :name, :sort_no, :node_type)
+    StructureNodeChildItem = Data.define(:id, :parent_id, :name, :sort_no, :node_type, :modified_time)
   end
 end

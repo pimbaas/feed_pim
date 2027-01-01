@@ -24,14 +24,21 @@ module FeedPim
       # @param operation_name [String, nil] the named operation to run
       # @return [Hash] the `data` portion of the response (parsed Hash)
       # @raise [FeedPim::GraphQL::Error] when the response includes an `errors` array
+      # @raise [FeedPim::InvalidResponseError] when the response is not a JSON object
       def execute(query, variables: nil, operation_name: nil)
         body = { query: query }
         body[:variables] = variables if variables
         body[:operationName] = operation_name if operation_name
 
         path = "#{@client.config.api_path}#{ENDPOINT}"
-        response = @client.connection.post(path) { |req| req.body = body }
-        parsed = response.body.is_a?(Hash) ? response.body : JSON.parse(response.body)
+        response = @client.connection.post(path) do |req|
+          req.body = body
+          req.options.context = { read_only: !query.match?(/^\s*mutation\b/) }
+        end
+        parsed = response.body
+        unless parsed.is_a?(Hash)
+          raise FeedPim::InvalidResponseError.new(status_code: response.status, response_body: parsed)
+        end
 
         errors = parsed["errors"] || parsed[:errors]
         if errors.is_a?(Array) && errors.any?

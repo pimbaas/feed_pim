@@ -13,9 +13,11 @@ module FeedPim
         paginate_through(:list, size: size, sort: sort, &)
       end
 
+      # @param async [Boolean, nil] false waits until the product is searchable;
+      #   nil leaves it to the API, which defaults to true
       operation :createProduct
-      def create(**body)
-        request(:post, "/v2/products", body: body, decoder: :decode_product)
+      def create(async: nil, **body)
+        request(:post, "/v2/products", params: async_param(async), body: body, decoder: :decode_product)
       end
 
       operation :exportProductById

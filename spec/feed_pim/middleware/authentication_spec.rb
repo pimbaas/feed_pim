@@ -49,5 +49,19 @@ RSpec.describe FeedPim::Middleware::Authentication do
       expect(first_call).to have_been_requested
       expect(second_call).to have_been_requested
     end
+
+    it "repeats a write with its own body, not with the 401 answer" do
+      stub_request(:post, token_url)
+        .to_return(status: 200, body: { access_token: "t" }.to_json, headers: { "Content-Type" => "application/json" })
+      bodies = []
+      stub_request(:patch, "#{api_url}/v2/products/x").to_return do |request|
+        bodies << request.body
+        { status: bodies.one? ? 401 : 200, body: { title: "Unauthorized" }.to_json,
+          headers: { "Content-Type" => "application/json" } }
+      end
+
+      client.products.patch("x", product_no: "1")
+      expect(bodies).to eq([{ productNo: "1" }.to_json] * 2)
+    end
   end
 end

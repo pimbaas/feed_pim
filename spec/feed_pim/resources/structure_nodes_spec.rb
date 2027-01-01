@@ -7,14 +7,14 @@ RSpec.describe FeedPim::Resources::StructureNodes do
     stub_request(:get, "#{api_url}/v2/structures/s1/nodes")
       .with(query: { page: "0", size: "10", sort: "sortNo,asc", level: "2" })
       .to_return(status: 200,
-                 body: { content: [{ id: "n1", level: 2 }],
+                 body: { content: [{ id: "n1", level: 2, parentId: "n0" }],
                          totalElements: 1, totalPages: 1, size: 10, number: 0 }.to_json,
                  headers: { "Content-Type" => "application/json" })
 
     stub_request(:get, "#{api_url}/v2/structures/s1/nodes/n1/children")
       .with(query: { page: "0", size: "10", sort: "sortNo,asc", nodeTypes: "FOLDER" })
       .to_return(status: 200,
-                 body: { content: [{ id: "n2", nodeType: "FOLDER" }],
+                 body: { content: [{ id: "n2", nodeType: "FOLDER", parentId: "n1" }],
                          totalElements: 1, totalPages: 1, size: 10, number: 0 }.to_json,
                  headers: { "Content-Type" => "application/json" })
 

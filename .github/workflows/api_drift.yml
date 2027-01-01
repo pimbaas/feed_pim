@@ -1,0 +1,25 @@
+name: API drift
+
+# Fails when something the gem uses is gone from Feed's public specs.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # GitHub switches a schedule off after 60 days without a commit. This starts the count again.
+      - run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/api_drift.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - run: script/feed_specs check
