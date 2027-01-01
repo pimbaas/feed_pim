@@ -30,4 +30,15 @@ RSpec.describe FeedPim::Resources::Entities do
     expect(client.entities.update("et1", "e1", sort_no: 3).sort_no).to eq(3)
     expect(client.entities.delete("et1", "e1")).to be_nil
   end
+
+  it "iterates every entity across all pages with #each" do
+    %w[e1 e2].each_with_index do |id, number|
+      stub_request(:get, "#{api_url}/v2/entity-types/et1/entities")
+        .with(query: { page: number.to_s, size: "100", sort: "sortNo,asc" })
+        .to_return(status: 200, body: { content: [{ id: id }], totalPages: 2, number: number }.to_json,
+                   headers: { "Content-Type" => "application/json" })
+    end
+
+    expect(client.entities.each("et1").map(&:id)).to eq(%w[e1 e2])
+  end
 end

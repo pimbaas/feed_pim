@@ -68,7 +68,7 @@ RSpec.describe "Spec drift" do # rubocop:disable RSpec/DescribeClass
       expect(new_drift("fields")).to eq(["Products#create: no answer"])
     end
 
-    it "reports a field that Produkt sends and the API no longer takes, or that it now requires" do
+    it "reports a field that callers send and the API no longer takes, or that it now requires" do
       properties = properties_of("ProductCreateRequest")
       properties["number"] = properties.delete("productNo")
       spec.dig("components", "schemas", "ProductCreateRequest")["required"] = ["number"]

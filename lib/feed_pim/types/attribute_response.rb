@@ -17,6 +17,7 @@ module FeedPim
       :tooltip,
       :unique,
       :system_attribute,
+      :system_role,
       :rte
     )
   end

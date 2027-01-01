@@ -12,6 +12,19 @@ module FeedPim
         )
       end
 
+      def each(entity_type_id, size: 100, sort: ["sortNo,asc"], &block)
+        return to_enum(:each, entity_type_id, size: size, sort: sort) unless block_given?
+
+        page_index = 0
+        loop do
+          page = list(entity_type_id, page: page_index, size: size, sort: sort)
+          page.content.each(&block)
+          break if page.last?
+
+          page_index += 1
+        end
+      end
+
       operation :createEntity
       def create(entity_type_id, **body)
         request(

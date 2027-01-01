@@ -30,12 +30,13 @@ module FeedPim
   # What the API has and the gem lacks is only counted.
   module ApiCoverage
     VERBS = %w[get post put patch delete].freeze
-    # The fields that Produkt sends. The gem passes a body on as it is.
+    # The fields that callers usually send. The gem passes a body on as it is.
     SENT_BODIES = {
       "Products#create" => { product_no: 1, alt_product_no: 1, name: [{ language_code: 1, value: 1 }],
                              product_template_id: 1, product_status_id: 1, type: 1 },
       "Products#patch" => { product_no: 1, alt_product_no: 1, product_status_id: 1, product_template_id: 1 },
       "ProductAttributes#upsert" => { value: { integer: 1, boolean: 1 } },
+      "EntityAttributes#upsert" => { value: { universal_text: 1 } },
       "StructureProducts#add" => { products: [{ product_id: 1 }] }
     }.freeze
 
