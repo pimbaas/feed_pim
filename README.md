@@ -177,8 +177,13 @@ Hierarchy:
 | `FeedPim::UnprocessableEntityError` | 422 |
 | `FeedPim::TooManyRequestsError` | 429 (`#retry_after`) |
 | `FeedPim::ServerError` | 500 |
-| `FeedPim::ServiceUnavailableError` | 503 (`#retry_after`) |
+| `FeedPim::ServiceUnavailableError` | 503 (`#retry_after`), or the token server is down |
+| `FeedPim::InvalidResponseError` | 2xx that isn't JSON, such as a maintenance page. A `ServiceUnavailableError` |
 | `FeedPim::UnexpectedResponseError` | other |
+
+The message holds the problem's title and detail. Network errors carry the Faraday error as `#cause`.
+
+Retried up to `max_retries` times: network errors, 429 and 503 on GET, PUT, DELETE and GraphQL queries. A POST or PATCH is only retried after 429, because anything else may have been carried out. A `Retry-After` above 30 seconds is not waited for.
 
 Every `HttpError` exposes `#status_code`, `#response_body`, and `#problem_detail` (parsed `Types::ProblemDetail` when the response matches RFC 7807).
 
@@ -198,7 +203,9 @@ end
 
 ## Spec coverage
 
-Every public resource method declares the OpenAPI `operationId` it implements. The CI rake task `bundle exec rake api:coverage` diffs the gem's declared operations against `spec/fixtures/openapi.json`. A non-zero exit fails the build, so reviewers can trust that "phase N is shipped" means every operation in that phase's controllers is implemented.
+`bundle exec rake api:coverage gql:coverage` checks every call, response field and GraphQL name in the gem against the specs in `spec/fixtures/`, and fails when one is gone from the API. Differences we know about are in `spec/fixtures/known_drift.yml`.
+
+`script/feed_specs check` does the same against Feed's live, public specs, and validates every GraphQL query. It runs every day in GitHub Actions. `script/feed_specs refresh` stores the live specs as the fixtures.
 
 ## Development
 
