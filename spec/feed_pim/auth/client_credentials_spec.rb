@@ -32,6 +32,19 @@ RSpec.describe FeedPim::Auth::ClientCredentials do
       expect { auth.token }.to raise_error(FeedPim::AuthenticationError)
     end
 
+    it "raises the outage errors when the token server is down" do
+      stub_request(:post, token_url).to_return({ status: 503, body: "" }, { status: 502, body: "" }, { status: 429 })
+      2.times { expect { auth.token }.to raise_error(FeedPim::ServiceUnavailableError) }
+      expect { auth.token }.to raise_error(FeedPim::TooManyRequestsError)
+    end
+
+    it "raises InvalidResponseError when the answer is not JSON" do
+      stub_request(:post, token_url)
+        .to_return({ status: 200, body: "<html></html>", headers: { "Content-Type" => "text/html" } },
+                   { status: 200, body: "{oops", headers: { "Content-Type" => "application/json" } })
+      2.times { expect { auth.token }.to raise_error(FeedPim::InvalidResponseError) }
+    end
+
     it "raises when access_token missing in response" do
       stub_request(:post, token_url)
         .to_return(status: 200, body: { foo: "bar" }.to_json,

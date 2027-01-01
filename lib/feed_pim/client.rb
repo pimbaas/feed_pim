@@ -124,6 +124,7 @@ module FeedPim
         headers: { "User-Agent" => @config.user_agent },
         request: { params_encoder: Faraday::FlatParamsEncoder }
       ) do |f|
+        f.use FeedPim::Middleware::NetworkErrors
         f.use FeedPim::Middleware::Instrumentation, instrumenter: @config.instrumenter
         f.request :retry, retry_options
         f.use FeedPim::Middleware::Authentication, authenticator: @authenticator
@@ -143,13 +144,30 @@ module FeedPim
         interval: 0.1,
         backoff_factor: 2,
         max_interval: 30,
-        retry_statuses: [429, 503],
         methods: %i[get head put delete],
+        retry_if: method(:safe_to_repeat?),
+        header_parser_block: method(:seconds_to_wait),
         exceptions: [
+          # ErrorMapper has already turned 429 and 503 into these when retry sees them.
+          FeedPim::TooManyRequestsError, FeedPim::ServiceUnavailableError,
           Errno::ETIMEDOUT, Errno::ECONNRESET, Errno::ECONNREFUSED, Errno::EPIPE,
           Faraday::TimeoutError, Faraday::ConnectionFailed
         ]
       }
+    end
+
+    # Decides for POST and PATCH. A 429 was never carried out; any other failure
+    # may have been, unless the request is a GraphQL query.
+    def safe_to_repeat?(env, error)
+      error.is_a?(FeedPim::TooManyRequestsError) || env.request.context&.dig(:read_only) || false
+    end
+
+    # @param header [String, nil] a Retry-After or RateLimit-Reset value
+    # @return [Float, nil]
+    def seconds_to_wait(header)
+      Float(header, exception: false) || (Time.httpdate(header) - Time.now if header)
+    rescue ArgumentError
+      nil
     end
   end
 end

@@ -3,6 +3,7 @@
 require "faraday"
 require "faraday/retry"
 require "json"
+require "time"
 
 require_relative "feed_pim/version"
 require_relative "feed_pim/instrumentation"
@@ -61,6 +62,7 @@ require_relative "feed_pim/auth/authenticator"
 require_relative "feed_pim/auth/static_token"
 require_relative "feed_pim/auth/client_credentials"
 
+require_relative "feed_pim/middleware/network_errors"
 require_relative "feed_pim/middleware/instrumentation"
 require_relative "feed_pim/middleware/authentication"
 require_relative "feed_pim/middleware/error_mapper"

@@ -50,25 +50,37 @@ module FeedPim
         params = { "grant_type" => GRANT_TYPE, "client_id" => @client_id, "client_secret" => @client_secret }
         params["scope"] = @scope if @scope
 
-        response = connection.post(@token_url, params)
-        handle(response)
+        handle(connection.post(@token_url, params))
+      rescue Faraday::ParsingError => e
+        raise InvalidResponseError.new("Token response is not JSON", response_body: e.response&.body)
       end
 
       def handle(response)
         unless response.status == 200
-          raise AuthenticationError.new(
+          raise token_error_class(response.status).new(
             "Failed to fetch OAuth token: #{response.status}",
             status_code: response.status,
             response_body: response.body
           )
         end
 
-        body = response.body.is_a?(Hash) ? response.body : JSON.parse(response.body)
+        body = response.body
+        raise InvalidResponseError.new("Token response is not JSON", response_body: body) unless body.is_a?(Hash)
+
         @token = body["access_token"] || body[:access_token]
         raise AuthenticationError.new("Token response missing access_token", response_body: body) unless @token
 
         expires_in = (body["expires_in"] || body[:expires_in] || 3600).to_i
         @expires_at = Time.now + expires_in - TOKEN_EXPIRY_BUFFER
+      end
+
+      # Only a refusal is an authentication error; the rest is the token server being down.
+      def token_error_class(status)
+        case status
+        when 429 then TooManyRequestsError
+        when 500.. then ServiceUnavailableError
+        else AuthenticationError
+        end
       end
 
       def connection

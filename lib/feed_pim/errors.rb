@@ -93,6 +93,15 @@ module FeedPim
     end
   end
 
+  # Raised when a 2xx answer is not the JSON we asked for, such as a maintenance
+  # or login page. A kind of {ServiceUnavailableError}, so that callers who wait
+  # out an outage wait this out too. `#status_code` is the status that was sent.
+  class InvalidResponseError < ServiceUnavailableError
+    def initialize(message = "Feed PIM answered with something other than JSON", status_code: 200, **)
+      super
+    end
+  end
+
   # Raised for any HTTP status not covered by a specific error class.
   class UnexpectedResponseError < HttpError
     def initialize(status_code:, **)
