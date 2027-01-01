@@ -27,12 +27,12 @@ RSpec.describe FeedPim::Resources::EntityAttributes do
   it "gets, upserts and deletes one attribute" do
     stub_request(:get, "#{base}/a1").to_return(status: 200, body: { attributeId: "a1", value: nil }.to_json,
                                                headers: json)
-    stub_request(:put, "#{base}/a1").with(body: { value: { universalText: "726056" } }.to_json)
+    stub_request(:put, "#{base}/a1").with(body: { value: { universalText: "ABC-1" } }.to_json)
                                     .to_return(status: 200, body: { attributeId: "a1" }.to_json, headers: json)
     stub_request(:delete, "#{base}/a1").to_return(status: 204, body: "")
 
     expect(client.entity_attributes.get("e1", "a1").value).to be_nil
-    expect(client.entity_attributes.upsert("e1", "a1", value: { universal_text: "726056" }).attribute_id).to eq("a1")
+    expect(client.entity_attributes.upsert("e1", "a1", value: { universal_text: "ABC-1" }).attribute_id).to eq("a1")
     expect(client.entity_attributes.delete("e1", "a1")).to be_nil
   end
 
