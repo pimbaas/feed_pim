@@ -93,6 +93,14 @@ module FeedPim
     end
   end
 
+  # Raised on 502 and 504: the gateway got no answer from Feed, which may still have
+  # carried out the request.
+  class GatewayError < ServiceUnavailableError
+    def initialize(message = "No answer through the gateway", status_code: 502, **)
+      super
+    end
+  end
+
   # Raised when a 2xx answer is not the JSON we asked for, such as a maintenance
   # or login page. A kind of {ServiceUnavailableError}, so that callers who wait
   # out an outage wait this out too. `#status_code` is the status that was sent.

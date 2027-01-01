@@ -20,7 +20,9 @@ module FeedPim
         422 => FeedPim::UnprocessableEntityError,
         429 => FeedPim::TooManyRequestsError,
         500 => FeedPim::ServerError,
-        503 => FeedPim::ServiceUnavailableError
+        502 => FeedPim::GatewayError,
+        503 => FeedPim::ServiceUnavailableError,
+        504 => FeedPim::GatewayError
       }.freeze
 
       def call(env)
@@ -37,7 +39,7 @@ module FeedPim
       def success?(env) = (200..299).cover?(env.status)
 
       def unparsed?(env)
-        env.body.is_a?(String) && !env.body.strip.empty? &&
+        env.body.is_a?(String) && !env.body.b.strip.empty? &&
           !env.response_headers&.[]("content-type").to_s.include?("json")
       end
 
@@ -50,7 +52,7 @@ module FeedPim
         klass = STATUS_TO_CLASS[status] || FeedPim::UnexpectedResponseError
         problem = problem_detail_from(env)
         kwargs = { status_code: status, response_body: env.body, problem_detail: problem }
-        kwargs[:retry_after] = retry_after(env) if [429, 503].include?(status)
+        kwargs[:retry_after] = retry_after(env) if [429, 502, 503, 504].include?(status)
 
         if klass == FeedPim::UnexpectedResponseError
           klass.new(**kwargs)

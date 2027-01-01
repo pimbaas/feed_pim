@@ -16,22 +16,32 @@ module FeedPim
       end
 
       def call(env)
-        env.request_headers["Authorization"] = "Bearer #{@authenticator.token}"
-        attempt(env, allow_refresh: @authenticator.refreshable?)
+        # Faraday keeps the answer where the request body was.
+        body = env[:body]
+        send_with(token_for(env) { @authenticator.token }, env)
+      rescue FeedPim::AuthenticationError
+        raise unless @authenticator.refreshable? && env.status == 401
+
+        new_token = token_for(env) { @authenticator.refresh! }
+        raise if new_token.nil?
+
+        env[:body] = body
+        send_with(new_token, env)
       end
 
       private
 
-      def attempt(env, allow_refresh:)
+      def send_with(token, env)
+        env.request_headers["Authorization"] = "Bearer #{token}"
         @app.call(env)
-      rescue FeedPim::AuthenticationError
-        raise unless allow_refresh
+      end
 
-        new_token = @authenticator.refresh!
-        raise if new_token.nil?
-
-        env.request_headers["Authorization"] = "Bearer #{new_token}"
-        attempt(env, allow_refresh: false)
+      # Hands the token server's Retry-After to the retry middleware, which reads it from env.
+      def token_for(env)
+        yield
+      rescue FeedPim::TooManyRequestsError, FeedPim::ServiceUnavailableError => e
+        env.response_headers = Faraday::Utils::Headers.new("Retry-After" => e.retry_after.to_s) if e.retry_after
+        raise
       end
     end
   end

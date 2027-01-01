@@ -59,6 +59,14 @@ RSpec.describe FeedPim::Middleware::ErrorMapper do
     }
   end
 
+  it "raises InvalidResponseError for a page whose bytes don't match its charset" do
+    config.max_retries = 0
+    stub_request(:get, "#{api_url}/v2/products/x")
+      .to_return(status: 200, body: "p\xE5g\xE5r".dup.force_encoding("UTF-8"),
+                 headers: { "Content-Type" => "text/html; charset=utf-8" })
+    expect { client.products.get("x") }.to raise_error(FeedPim::InvalidResponseError)
+  end
+
   it "maps unknown 4xx to UnexpectedResponseError" do
     stub_request(:get, "#{api_url}/v2/products/x")
       .to_return(status: 418, body: "")

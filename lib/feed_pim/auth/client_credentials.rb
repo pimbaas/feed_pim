@@ -50,19 +50,15 @@ module FeedPim
         params = { "grant_type" => GRANT_TYPE, "client_id" => @client_id, "client_secret" => @client_secret }
         params["scope"] = @scope if @scope
 
-        handle(connection.post(@token_url, params))
+        store(connection.post(@token_url, params))
       rescue Faraday::ParsingError => e
-        raise InvalidResponseError.new("Token response is not JSON", response_body: e.response&.body)
+        raise refusal(e.response) unless e.response.status == 200
+
+        raise InvalidResponseError.new("Token response is not JSON", response_body: e.response.body)
       end
 
-      def handle(response)
-        unless response.status == 200
-          raise token_error_class(response.status).new(
-            "Failed to fetch OAuth token: #{response.status}",
-            status_code: response.status,
-            response_body: response.body
-          )
-        end
+      def store(response)
+        raise refusal(response) unless response.status == 200
 
         body = response.body
         raise InvalidResponseError.new("Token response is not JSON", response_body: body) unless body.is_a?(Hash)
@@ -75,12 +71,13 @@ module FeedPim
       end
 
       # Only a refusal is an authentication error; the rest is the token server being down.
-      def token_error_class(status)
-        case status
-        when 429 then TooManyRequestsError
-        when 500.. then ServiceUnavailableError
-        else AuthenticationError
-        end
+      def refusal(response)
+        message = "Failed to fetch OAuth token: #{response.status}"
+        details = { status_code: response.status, response_body: response.body }
+        return AuthenticationError.new(message, **details) unless response.status == 429 || response.status >= 500
+
+        outage = response.status == 429 ? TooManyRequestsError : ServiceUnavailableError
+        outage.new(message, retry_after: Integer(response.headers["retry-after"], exception: false), **details)
       end
 
       def connection

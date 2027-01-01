@@ -143,7 +143,7 @@ module FeedPim
         max: @config.max_retries,
         interval: 0.1,
         backoff_factor: 2,
-        max_interval: 30,
+        max_interval: @config.max_retry_wait,
         methods: %i[get head put delete],
         retry_if: method(:safe_to_repeat?),
         header_parser_block: method(:seconds_to_wait),

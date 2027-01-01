@@ -38,6 +38,12 @@ RSpec.describe FeedPim::Auth::ClientCredentials do
       expect { auth.token }.to raise_error(FeedPim::TooManyRequestsError)
     end
 
+    it "raises AuthenticationError for a refusal that is labelled JSON but isn't" do
+      stub_request(:post, token_url)
+        .to_return(status: 401, body: "<html>", headers: { "Content-Type" => "application/json" })
+      expect { auth.token }.to raise_error(FeedPim::AuthenticationError)
+    end
+
     it "raises InvalidResponseError when the answer is not JSON" do
       stub_request(:post, token_url)
         .to_return({ status: 200, body: "<html></html>", headers: { "Content-Type" => "text/html" } },
