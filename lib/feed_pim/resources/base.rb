@@ -114,8 +114,19 @@ module FeedPim
           req.params.update(encoded_params) if encoded_params
           req.body = encoded_body if encoded_body
         end
-        decode(response.body, decoder)
+        decode(present_body(method, response), decoder)
       end
+
+      # An empty body is nil to the decoders, and never a valid answer to a read.
+      def present_body(method, response)
+        body = response.body
+        return body unless body.nil? || body == ""
+        raise FeedPim::InvalidResponseError.new("Empty response", status_code: response.status) if method == :get
+
+        nil
+      end
+
+      def async_param(async) = async.nil? ? nil : { async: async }
 
       # Enumerate every item across all pages of a paginated endpoint.
       # `list_method` must accept `page:` and `size:` and return a `Types::Page`.

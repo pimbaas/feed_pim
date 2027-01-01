@@ -7,12 +7,13 @@ RSpec.describe FeedPim::Resources::ProductTemplates do
     stub_request(:get, "#{api_url}/v2/product-templates")
       .with(query: { page: "0", size: "100", sort: "name:nb,asc" })
       .to_return(status: 200,
-                 body: { content: [{ id: "t1", name: [], defaultType: false, sortNo: 0 }],
+                 body: { content: [{ id: "t1", name: [], default: true, sortNo: 0 }],
                          totalElements: 1, totalPages: 1, size: 100, number: 0 }.to_json,
                  headers: { "Content-Type" => "application/json" })
 
     page = client.product_templates.list(page: 0, size: 100, sort: ["name:nb,asc"])
     expect(page.content.first).to be_a(FeedPim::Types::ProductTemplate)
+    expect(page.content.first).to have_attributes(default: true, default_type: true)
   end
 
   it "creates / gets / updates / deletes a template" do

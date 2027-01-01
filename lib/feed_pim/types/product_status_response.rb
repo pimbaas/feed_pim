@@ -7,8 +7,11 @@ module FeedPim
       :name,
       :description,
       :sort_no,
-      :default_status,
+      :default,
       :active
-    )
+    ) do
+      # Renamed to `default` in the API; removed in 2.0.0.
+      def default_status = default
+    end
   end
 end

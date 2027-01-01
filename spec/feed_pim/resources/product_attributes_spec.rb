@@ -68,6 +68,12 @@ RSpec.describe FeedPim::Resources::ProductAttributes do
     expect(list.first).to be_a(FeedPim::Types::ProductAttribute)
   end
 
+  it "returns nil when a bulk upsert is only accepted" do
+    stub_request(:post, "#{api_url}/v2/products/p1/attributes/bulk?async=true").to_return(status: 202, body: "")
+
+    expect(client.product_attributes.bulk_upsert("p1", async: true, attributes: [])).to be_nil
+  end
+
   it "deletes a product attribute" do
     stub_request(:delete, "#{api_url}/v2/products/p1/attributes/a")
       .to_return(status: 204, body: "")

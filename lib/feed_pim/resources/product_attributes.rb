@@ -48,10 +48,14 @@ module FeedPim
         nil
       end
 
+      # @param async [Boolean, nil] nil leaves it to the API, which defaults to true
+      # @return [Array<Types::ProductAttribute>, nil] nil when the API accepted the
+      #   values without returning them, as it does for async
       operation :bulkUpsertProductAttributes
-      def bulk_upsert(product_id, **body)
+      def bulk_upsert(product_id, async: nil, **body)
         request(
           :post, "/v2/products/#{product_id}/attributes/bulk",
+          params: async_param(async),
           body: body,
           decoder: :decode_product_attribute_array
         )
@@ -64,7 +68,7 @@ module FeedPim
       end
 
       def decode_product_attribute_array(body)
-        Array(body).map { |raw| decode_product_attribute(raw) }
+        body&.map { |raw| decode_product_attribute(raw) }
       end
 
       def decode_page_of_product_attribute(body)

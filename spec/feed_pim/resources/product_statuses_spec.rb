@@ -7,7 +7,7 @@ RSpec.describe FeedPim::Resources::ProductStatuses do
     stub_request(:get, "#{api_url}/v2/product-statuses")
       .with(query: { page: "0", size: "10", sort: "sortNo,asc" })
       .to_return(status: 200,
-                 body: { content: [{ id: "s1", defaultStatus: true, active: true }],
+                 body: { content: [{ id: "s1", default: true, active: true }],
                          totalElements: 1, totalPages: 1, size: 10, number: 0 }.to_json,
                  headers: { "Content-Type" => "application/json" })
     stub_request(:post, "#{api_url}/v2/product-statuses")
@@ -22,12 +22,12 @@ RSpec.describe FeedPim::Resources::ProductStatuses do
     stub_request(:delete, "#{api_url}/v2/product-statuses/s1")
       .to_return(status: 204, body: "")
     stub_request(:put, "#{api_url}/v2/product-statuses/s1/default")
-      .to_return(status: 200, body: { id: "s1", defaultStatus: true }.to_json,
+      .to_return(status: 200, body: { id: "s1", default: true }.to_json,
                  headers: { "Content-Type" => "application/json" })
 
     page = client.product_statuses.list(page: 0, size: 10, sort: ["sortNo,asc"])
     expect(page.content.first).to be_a(FeedPim::Types::ProductStatus)
-    expect(page.content.first.default_status).to be(true)
+    expect(page.content.first).to have_attributes(default: true, default_status: true)
 
     expect(client.product_statuses.create(name: []).id).to eq("s1")
     expect(client.product_statuses.get("s1").id).to eq("s1")
