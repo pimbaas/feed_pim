@@ -146,6 +146,11 @@ client.product_attributes.list(product_id, page: 0, size: 100)
 client.product_attributes.bulk_upsert(product_id, attributes: [
   { attribute_id: "color", value: { universal_text: "red" } }
 ])
+
+# Per-entity attributes: find the type and the attribute by system role, not by name
+supplier = client.entity_types.each.find { |type| type.system_role == "SUPPLIER" }
+client.entities.each(supplier.id).to_a
+client.entity_attributes.each(entity_id).to_a
 ```
 
 ### Errors

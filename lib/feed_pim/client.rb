@@ -83,6 +83,9 @@ module FeedPim
     # @return [Resources::Entities]
     def entities = @entities ||= Resources::Entities.new(self)
 
+    # @return [Resources::EntityAttributes]
+    def entity_attributes = @entity_attributes ||= Resources::EntityAttributes.new(self)
+
     # @return [Resources::DataRegisters]
     def data_registers = @data_registers ||= Resources::DataRegisters.new(self)
 

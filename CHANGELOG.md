@@ -4,6 +4,15 @@ All notable changes to this gem will be documented in this file.
 
 ## [Unreleased]
 
+## [1.6.0]
+
+### Added
+
+- `client.entity_attributes` reads and writes the attributes of an entity, such as a supplier's import code.
+- `system_role` on entity types and attributes, which tells the supplier type and the import code apart from the customer's own.
+- `entities.each`, over all pages.
+- `single_value` on entity types, and `modified_time` on entity types and entities.
+
 ## [1.5.0]
 
 ### Changed

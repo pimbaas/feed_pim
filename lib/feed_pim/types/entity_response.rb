@@ -2,6 +2,6 @@
 
 module FeedPim
   module Types
-    Entity = Data.define(:id, :name, :sort_no, :entity_type_id)
+    Entity = Data.define(:id, :name, :sort_no, :entity_type_id, :modified_time)
   end
 end

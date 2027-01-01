@@ -36,6 +36,7 @@ module FeedPim
                              product_template_id: 1, product_status_id: 1, type: 1 },
       "Products#patch" => { product_no: 1, alt_product_no: 1, product_status_id: 1, product_template_id: 1 },
       "ProductAttributes#upsert" => { value: { integer: 1, boolean: 1 } },
+      "EntityAttributes#upsert" => { value: { universal_text: 1 } },
       "StructureProducts#add" => { products: [{ product_id: 1 }] }
     }.freeze
 
