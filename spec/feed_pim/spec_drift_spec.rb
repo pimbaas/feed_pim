@@ -30,16 +30,44 @@ RSpec.describe "Spec drift" do # rubocop:disable RSpec/DescribeClass
       expect(FeedPim::ApiCoverage.drift(spec)).to eq(known)
     end
 
+    def new_drift(kind) = FeedPim::ApiCoverage.drift(spec)[kind] - known[kind]
+
+    def properties_of(schema) = spec.dig("components", "schemas", schema, "properties")
+
     it "reports a call that moves, even when its operationId stays" do
       spec["paths"]["/v2/items/{id}"] = spec["paths"].delete("/v2/products/{productId}")
-      expect(FeedPim::ApiCoverage.drift(spec)["operations"] - known["operations"])
-        .to eq(["Products#delete", "Products#get", "Products#patch"])
+      expect(new_drift("operations")).to eq(["Products#delete", "Products#get", "Products#patch"])
     end
 
     it "reports a response field that is renamed" do
-      properties = spec.dig("components", "schemas", "ProductTemplateResponse", "properties")
+      properties = properties_of("ProductTemplateResponse")
       properties["defaultType"] = properties.delete("default")
-      expect(FeedPim::ApiCoverage.drift(spec)["fields"] - known["fields"]).to eq(["ProductTemplate.default"])
+      expect(new_drift("fields")).to include("ProductTemplates#list: ProductTemplate.default")
+    end
+
+    it "reports a page field that is renamed" do
+      properties = properties_of("PageResponseStructureNodeItem")
+      properties["pageCount"] = properties.delete("totalPages")
+      expect(new_drift("fields")).to eq(["StructureNodes#list: Page.total_pages"])
+    end
+
+    it "reports a call that answers with another schema" do
+      answer = spec.dig("paths", "/v2/products/{productId}", "get", "responses", "200", "content").values.first
+      answer["schema"] = { "type" => "object", "properties" => { "sku" => { "type" => "string" } } }
+      expect(new_drift("fields")).to include("Products#get: Product.product_no")
+    end
+
+    it "reports a field that Produkt sends and the API no longer takes, or that it now requires" do
+      properties = properties_of("ProductCreateRequest")
+      properties["number"] = properties.delete("productNo")
+      spec.dig("components", "schemas", "ProductCreateRequest")["required"] = ["number"]
+      expect(new_drift("sent")).to eq(["Products#create: number is required", "Products#create: productNo"])
+    end
+
+    it "reports a parameter that is renamed, or that is now required" do
+      parameters = spec.dig("paths", "/v2/structures/{structureId}/nodes", "get", "parameters")
+      parameters.find { |parameter| parameter["name"] == "page" }.merge!("name" => "pageNumber", "required" => true)
+      expect(new_drift("sent")).to eq(["StructureNodes#list: ?page", "StructureNodes#list: ?pageNumber is required"])
     end
   end
 end

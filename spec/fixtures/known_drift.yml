@@ -1,5 +1,5 @@
-# Calls and response fields in the gem that are gone from the API, all to be fixed
-# in 2.0.0. The coverage check fails on anything that is not listed here.
+# What the gem calls, sends and reads that the API no longer has, all to be fixed in 2.0.0.
+# The coverage check fails on anything that is not listed here.
 operations:
 - ExternalJobConfigs#create
 - ExternalJobConfigs#delete
@@ -16,44 +16,73 @@ operations:
 - ProductRelations#upsert
 - ProductStatuses#make_default
 - ProductVariants#sort
+sent: []
 fields:
-- Attribute.uom_code
-- AttributeValueDto.data_register_line_key
-- AttributeValueDto.data_register_line_keys
-- ExternalJobConfig.import_code
-- FileType.active
-- ProductAttribute.inherited
-- ProductAttributeInheritanceDto.inherited_languages
-- ProductAttributeInheritanceDto.inherited_value
-- ProductEtimFeature.abbreviation
-- ProductEtimFeature.feature_group
-- ProductEtimFeature.feature_type
-- ProductEtimFeature.name
-- ProductEtimFeature.sort_no
-- ProductEtimFeature.unit
-- ProductEtimFeature.values
-- ProductEtimFeatureGroup.feature_group_code
-- ProductEtimFeatureGroup.id
-- ProductEtimFeatureGroup.name
-- ProductEtimFeatureValue.alpha_numeric_value_id
-- ProductEtimFeatureValue.alpha_numeric_value_name
-- ProductEtimFeatureValue.boolean_value
-- ProductEtimFeatureValue.numeric_value
-- ProductEtimFeatureValue.range_value
-- ProductEtimFeatureValueOption.name
-- ProductEtimFeatureValueOption.value_id
-- ProductMedia.media
-- ProductMediaInfo.filename
-- ProductMediaInfo.media_id
-- ProductMediaInfo.sort_no
-- ProductMediaInfo.url
-- ProductRelation.inherited
-- ProductRelation.quantity
-- ProductRelation.target_product_id
-- ProductRelationSummaryItem.relation_type_id
-- ProductVariant.variant_product_id
-- Structure.crop_mark_height
-- Structure.crop_mark_width
-- Structure.dpi
-- Structure.include_crop_mark
-- StructureNode.import_code
+- 'Attributes#create: Attribute.uom_code'
+- 'Attributes#get: Attribute.uom_code'
+- 'Attributes#list: Attribute.uom_code'
+- 'Attributes#update: Attribute.uom_code'
+- 'FileTypes#create: FileType.active'
+- 'FileTypes#get: FileType.active'
+- 'FileTypes#list: raises NoMethodError'
+- 'FileTypes#update: FileType.active'
+- 'Languages#list: raises NoMethodError'
+- 'ProductAttributes#bulk_upsert: ProductAttribute.inherited'
+- 'ProductAttributes#get: ProductAttribute.inherited'
+- 'ProductAttributes#list: ProductAttribute.inherited'
+- 'ProductAttributes#upsert: ProductAttribute.inherited'
+- 'ProductEpds#list: raises NoMethodError'
+- 'ProductEtimClasses#get: ProductEtimClassWithVersion.version'
+- 'ProductEtimFeatures#get: ProductEtimFeature.abbreviation'
+- 'ProductEtimFeatures#get: ProductEtimFeature.feature_group'
+- 'ProductEtimFeatures#get: ProductEtimFeature.feature_type'
+- 'ProductEtimFeatures#get: ProductEtimFeature.name'
+- 'ProductEtimFeatures#get: ProductEtimFeature.sort_no'
+- 'ProductEtimFeatures#get: ProductEtimFeature.unit'
+- 'ProductEtimFeatures#get: ProductEtimFeatureValue.alpha_numeric_value_id'
+- 'ProductEtimFeatures#get: ProductEtimFeatureValue.alpha_numeric_value_name'
+- 'ProductEtimFeatures#get: ProductEtimFeatureValue.boolean_value'
+- 'ProductEtimFeatures#get: ProductEtimFeatureValue.numeric_value'
+- 'ProductEtimFeatures#get: ProductEtimFeatureValue.range_value'
+- 'ProductEtimFeatures#get: empty list'
+- 'ProductEtimFeatures#list: ProductEtimFeature.abbreviation'
+- 'ProductEtimFeatures#list: ProductEtimFeature.feature_group'
+- 'ProductEtimFeatures#list: ProductEtimFeature.feature_type'
+- 'ProductEtimFeatures#list: ProductEtimFeature.name'
+- 'ProductEtimFeatures#list: ProductEtimFeature.sort_no'
+- 'ProductEtimFeatures#list: ProductEtimFeature.unit'
+- 'ProductEtimFeatures#list: ProductEtimFeatureValue.alpha_numeric_value_id'
+- 'ProductEtimFeatures#list: ProductEtimFeatureValue.alpha_numeric_value_name'
+- 'ProductEtimFeatures#list: ProductEtimFeatureValue.boolean_value'
+- 'ProductEtimFeatures#list: ProductEtimFeatureValue.numeric_value'
+- 'ProductEtimFeatures#list: ProductEtimFeatureValue.range_value'
+- 'ProductEtimFeatures#list: empty list'
+- 'ProductMedia#create: ProductMedia.media'
+- 'ProductMedia#get: ProductMedia.media'
+- 'ProductMedia#list: empty list'
+- 'ProductMedia#patch: ProductMedia.media'
+- 'ProductMedia#sort: raises TypeError'
+- 'ProductVariants#bulk_add: ProductVariant.variant_product_id'
+- 'ProductVariants#bulk_delete: ProductVariant.variant_product_id'
+- 'ProductVariants#list: CountedList.page'
+- 'ProductVariants#list: CountedList.total_count'
+- 'ProductVariants#list: ProductVariant.variant_product_id'
+- 'StructureNodes#create: StructureNode.import_code'
+- 'StructureNodes#get: StructureNode.import_code'
+- 'StructureNodes#patch: StructureNode.import_code'
+- 'Structures#create: Structure.crop_mark_height'
+- 'Structures#create: Structure.crop_mark_width'
+- 'Structures#create: Structure.dpi'
+- 'Structures#create: Structure.include_crop_mark'
+- 'Structures#get: Structure.crop_mark_height'
+- 'Structures#get: Structure.crop_mark_width'
+- 'Structures#get: Structure.dpi'
+- 'Structures#get: Structure.include_crop_mark'
+- 'Structures#list: Structure.crop_mark_height'
+- 'Structures#list: Structure.crop_mark_width'
+- 'Structures#list: Structure.dpi'
+- 'Structures#list: Structure.include_crop_mark'
+- 'Structures#patch: Structure.crop_mark_height'
+- 'Structures#patch: Structure.crop_mark_width'
+- 'Structures#patch: Structure.dpi'
+- 'Structures#patch: Structure.include_crop_mark'

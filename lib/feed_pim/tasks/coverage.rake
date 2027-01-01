@@ -5,7 +5,7 @@ require "yaml"
 require "feed_pim"
 
 namespace :api do
-  desc "Check every REST call and response field in the gem against the OpenAPI spec"
+  desc "Check every REST call in the gem, what it sends and what it reads, against the OpenAPI spec"
   task :coverage do
     root = File.expand_path("../../..", __dir__)
     spec = JSON.parse(File.read(ENV["FEEDPIM_OPENAPI"] || "#{root}/spec/fixtures/openapi.json"))
@@ -25,69 +25,160 @@ namespace :api do
 end
 
 module FeedPim
-  # Compares the gem with an OpenAPI document. What the API has and the gem
-  # lacks is only counted; what the gem has and the API lacks is drift.
+  # Compares the gem with an OpenAPI document. Every call is made against a made-up
+  # answer with all the fields in the document, so what the gem then lacks is drift.
+  # What the API has and the gem lacks is only counted.
   module ApiCoverage
-    # Our own envelopes, which are not in the document.
-    INTERNAL_TYPES = %i[Page CountedList].freeze
-    SCHEMA_NAMES = { AttributeValueDto: "AttributeValueResponse" }.freeze
+    VERBS = %w[get post put patch delete].freeze
+    # The fields that Produkt sends. The gem passes a body on as it is.
+    SENT_BODIES = {
+      "Products#create" => { product_no: 1, alt_product_no: 1, name: [{ language_code: 1, value: 1 }],
+                             product_template_id: 1, product_status_id: 1, type: 1 },
+      "Products#patch" => { product_no: 1, alt_product_no: 1, product_status_id: 1 },
+      "ProductAttributes#upsert" => { value: { integer: 1, boolean: 1 } },
+      "StructureProducts#add" => { products: [{ product_id: 1 }] }
+    }.freeze
 
-    # Stands in for the HTTP connection and reports the call instead of making it.
-    class Recorder
-      %i[get post put patch delete].each do |verb|
-        define_method(verb) { |path, *| throw :called, [verb.to_s, path] }
-      end
-    end
-
+    Call = Struct.new(:verb, :path, :params, :body, :result)
+    Request = Struct.new(:params, :body)
+    Response = Struct.new(:body, :status)
     FakeClient = Struct.new(:connection, :config)
     FakeConfig = Struct.new(:api_path)
 
+    # Stands in for the HTTP connection, and answers from the document.
+    class FakeConnection
+      attr_reader :call
+
+      def initialize(document) = @document = document
+
+      VERBS.each do |verb|
+        define_method(verb) do |path, *, &block|
+          request = Request.new({})
+          block&.call(request)
+          @call = Call.new(verb, path, request.params.keys.map(&:to_s), request.body)
+          Response.new(@document.answer(verb, path), 200)
+        end
+      end
+    end
+
+    # The parts of an OpenAPI document that the check needs.
+    class Document
+      def initialize(spec)
+        @schemas = spec.dig("components", "schemas")
+        @operations = spec.fetch("paths").flat_map do |path, operations|
+          operations.slice(*VERBS).map { |verb, operation| [[verb, path.gsub(/\{[^}]+\}/, "{}")], operation] }
+        end.to_h
+      end
+
+      def calls = @operations.keys.to_set
+      def operation(verb, path) = @operations[[verb, path]]
+
+      # @return [Object, nil] an answer with every field the document has
+      def answer(verb, path)
+        responses = operation(verb, path)&.fetch("responses", {}) || {}
+        _, success = responses.find { |status, _| status.start_with?("2") }
+        schema = content_schema(success)
+        sample(schema) if schema
+      end
+
+      def sample(schema, seen = [])
+        name = schema["$ref"]
+        return {} if name && seen.include?(name)
+
+        seen += [name] if name
+        schema = resolve(schema)
+        return [sample(schema["items"], seen)] if schema["type"] == "array"
+        return schema["enum"]&.first || "x" unless schema["properties"]
+
+        schema["properties"].transform_values { |property| sample(property, seen) }
+      end
+
+      def resolve(schema)
+        schema = @schemas.fetch(schema["$ref"].split("/").last) while schema["$ref"]
+        parts = schema["allOf"] or return schema
+        parts.map { |part| resolve(part) }.reduce(schema.except("allOf")) do |whole, part|
+          whole.merge(part) { |key, old, new| key == "properties" ? old.merge(new) : new }
+        end
+      end
+
+      # @return [Array<String>] what is wrong with the parameters and body of a call
+      def refusals(call)
+        operation = operation(call.verb, call.path)
+        query = (operation["parameters"] || []).select { |parameter| parameter["in"] == "query" }
+        required = query.select { |parameter| parameter["required"] }.map { |parameter| parameter["name"] }
+        unknown = call.params - query.map { |parameter| parameter["name"] }
+        unknown.map { |name| "?#{name}" } + (required - call.params).map { |name| "?#{name} is required" } +
+          body_refusals(operation, call.body)
+      end
+
+      private
+
+      # @param part [Hash, nil] a request body or a response
+      def content_schema(part)
+        _, content = part&.fetch("content", nil)&.first
+        content&.fetch("schema", nil)
+      end
+
+      def body_refusals(operation, body)
+        schema = content_schema(operation["requestBody"])
+        return [] if body.nil? || body == {} || schema.nil?
+
+        unfit(body, schema)
+      end
+
+      def unfit(value, schema)
+        schema = resolve(schema)
+        return value.flat_map { |item| unfit(item, schema["items"] || {}) } if value.is_a?(Array)
+        return [] unless value.is_a?(Hash) && schema["properties"]
+
+        unknown = value.keys - schema["properties"].keys
+        missing = (schema["required"] || []) - value.keys
+        unknown + missing.map { |name| "#{name} is required" } +
+          value.except(*unknown).flat_map { |key, inner| unfit(inner, schema["properties"][key]) }
+      end
+    end
+
     module_function
 
-    # @return [Hash{String=>Array<String>}] sorted names under "operations" and "fields"
+    # @return [Hash{String=>Array<String>}] sorted names under "operations", "sent" and "fields"
     def drift(spec)
-      { "operations" => gone_operations(spec), "fields" => gone_fields(spec) }
+      document = Document.new(spec)
+      gone, live = gem_calls(document).partition { |_name, call| document.operation(call.verb, call.path).nil? }
+      { "operations" => gone.map(&:first).sort,
+        "sent" => live.flat_map { |name, call| document.refusals(call).map { |fault| "#{name}: #{fault}" } }.sort,
+        "fields" => live.flat_map { |name, call| empty_parts(call.result).map { |part| "#{name}: #{part}" } }.sort }
     end
 
-    def gone_operations(spec)
-      live = spec_calls(spec)
-      gem_calls.reject { |_name, call| live.include?(call) }.keys.sort
-    end
-
-    def gone_fields(spec)
-      schemas = spec.dig("components", "schemas")
-      (Types.constants - INTERNAL_TYPES).flat_map do |const|
-        type = Types.const_get(const)
-        next [] unless type.respond_to?(:members)
-
-        properties = schemas.dig(schema_name(const, schemas), "properties") || {}
-        gone = type.members.reject { |member| properties.key?(Resources::Base.camel_case(member)) }
-        gone.map { |member| "#{const}.#{member}" }
-      end.sort
-    end
-
-    def schema_name(const, schemas)
-      SCHEMA_NAMES[const] || ["#{const}Response", const.to_s, "#{const}Item"].find { |name| schemas.key?(name) }
-    end
-
-    # @return [Set<Array(String, String)>] verb and path, with every path parameter as {}
-    def spec_calls(spec)
-      spec.fetch("paths").flat_map do |path, operations|
-        (operations.keys & %w[get post put patch delete]).map { |verb| [verb, path.gsub(/\{[^}]+\}/, "{}")] }
-      end.to_set
-    end
-
-    # @return [Hash{String=>Array(String, String)}] the call each resource method makes
-    def gem_calls
-      client = FakeClient.new(Recorder.new, FakeConfig.new(""))
+    # @return [Hash{String=>Call}] the call each resource method makes, with what it returned
+    def gem_calls(document)
       resource_classes.each_with_object({}) do |klass, calls|
-        klass.operations.each_key do |name|
-          method = klass.new(client).method(name)
-          positional = method.parameters.count { |kind, _| kind == :req }
-          keywords = method.parameters.filter_map { |kind, key| [key, 1] if kind == :keyreq }.to_h
-          calls["#{klass.name.split("::").last}##{name}"] =
-            catch(:called) { method.call(*Array.new(positional, "{}"), **keywords) }
+        klass.operations.each_key do |method|
+          connection = FakeConnection.new(document)
+          name = "#{klass.name.split("::").last}##{method}"
+          result = invoke(klass.new(FakeClient.new(connection, FakeConfig.new(""))).method(method), name)
+          calls[name] = connection.call.tap { |call| call.result = result }
         end
+      end
+    end
+
+    def invoke(method, name)
+      positional = method.parameters.count { |kind, _| kind == :req }
+      keywords = method.parameters.filter_map { |kind, key| [key, 1] if %i[key keyreq].include?(kind) }.to_h
+      method.call(*Array.new(positional, "{}"), **keywords, **SENT_BODIES.fetch(name, {}))
+    rescue NoMethodError, TypeError, FeedPim::Error => e
+      e
+    end
+
+    # @return [Array<String>] the parts of a result that got nothing out of a full answer
+    def empty_parts(result)
+      case result
+      when Exception then ["raises #{result.class}"]
+      when [] then ["empty list"]
+      when Array then result.flat_map { |item| empty_parts(item) }.uniq
+      when Data
+        type = result.class.name.split("::").last
+        result.to_h.flat_map { |member, value| value.nil? ? ["#{type}.#{member}"] : empty_parts(value) }.uniq
+      else []
       end
     end
 
@@ -97,10 +188,10 @@ module FeedPim
     end
 
     def print_summary(spec, drift)
-      live = spec_calls(spec)
-      covered = gem_calls.values.to_set & live
-      puts "REST: #{covered.size} of the API's #{live.size} calls are in the gem, " \
-           "#{drift["operations"].size} calls and #{drift["fields"].size} fields in the gem are gone from the API"
+      document = Document.new(spec)
+      covered = gem_calls(document).values.to_set { |call| [call.verb, call.path] } & document.calls
+      puts "REST: #{covered.size} of the API's #{document.calls.size} calls are in the gem. Gone from the API: " \
+           "#{drift["operations"].size} calls, #{drift["sent"].size} sent fields, #{drift["fields"].size} read fields"
     end
   end
 end

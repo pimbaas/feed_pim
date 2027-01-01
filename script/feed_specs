@@ -45,6 +45,27 @@ def check_queries(schema)
   end
 end
 
+# The searches that Produkt makes, and a sort.
+SEARCHES = [
+  { search: { head: { product_no: "1" } } },
+  { search: { head: { product_nos: ["1"], ids: ["1"], match_type: :exact } } },
+  { search: { attributes: [{ attribute_id: "1", operator: :eq, value: "1" }] } },
+  { sort: [{ property: "productNo", direction: :asc }] }
+].freeze
+
+# @return [Integer] the number of searches the schema refuses
+def check_searches(schema)
+  client = Struct.new(:schema) do
+    def execute(query, variables:)
+      errors = GraphQL::Query.new(schema, query, variables: variables).variables.errors
+      errors.each { |error| puts "GraphQL refuses a search: #{error.message}" }
+      throw :checked, errors.any?
+    end
+  end
+  queries = FeedPim::GraphQL::Queries::Products.new(client.new(schema))
+  SEARCHES.count { |arguments| catch(:checked) { queries.search(**arguments) } }
+end
+
 def run_task(name)
   Rake::Task[name].invoke
   true
@@ -67,6 +88,7 @@ Dir.mktmpdir do |tmp|
   ENV["FEEDPIM_OPENAPI"] = "#{target}/openapi.json"
   ENV["FEEDPIM_GRAPHQL_SCHEMA"] = "#{target}/graphql_schema.json"
   Dir["#{ROOT}/lib/feed_pim/tasks/*.rake"].each { |file| load file }
-  passed = [run_task("api:coverage"), run_task("gql:coverage"), check_queries(schema).zero?]
+  passed = [run_task("api:coverage"), run_task("gql:coverage"), check_queries(schema).zero?,
+            check_searches(schema).zero?]
   exit 1 unless passed.all?
 end
